@@ -67,9 +67,8 @@ async def check():
               "| STT/TTS:", info["voice"])
         print("Konfigurierte Ziele (kein Auftrag gesendet):",
               ", ".join(t for t, on in info["targets"].items() if on) or "keine")
-        if opts.voice:
-            if not await speech_round_trip(c, base, headers("AUDIO_API_KEY")):
-                return 1
+        if opts.voice and not await speech_round_trip(c, base, headers("AUDIO_API_KEY")):
+            return 1
         if opts.haru:
             if info["busy"]:
                 print("Anruf läuft bereits. Test verschoben.")
