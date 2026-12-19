@@ -11,7 +11,7 @@
 | OpenClaw | OpenClaw 2026.12.16 accepts the configuration for Haru. Its native OpenAI relay and vLLM-compatible Talk driver code were exercised with test audio and two sessions. | A complete Talk call in a running OpenClaw |
 | Haru-4B | The commands of the [guide](haru.md) with speech.cpp 0.20.0 and the `q8_0` model on Ubuntu 24.04. The official OpenAI Python client 3.74.1 received spoken and written answers through Realtime and Chat Completions. | Graphics cards, and conversations in real time |
 | Home Assistant | Home Assistant 2026.12.2 set up Haru with its llama.cpp integration and received answers from the real model. Wyoming discovery, transcription, synthesis, optional handler and REST conversation responses. | No real Assist satellite or device actions |
-| Hermes | Hermes Agent 0.19.0 found the Haru tool and used PalaverBridge for synthesis and recognition with a token. Session headers, authorization and response mapping for calls to Hermes. | No conversation in which the agent calls the tool itself |
+| Hermes | Hermes Agent 0.19.0 found the Haru tool and used PalaverBridge for synthesis and recognition with a token. Two spoken calls with `haru-hermes` ran through the real Haru model and the Hermes API server with a test model behind it. Haru bridged the wait in one of them and stayed silent in the other. | No conversation in which the agent calls the Haru tool itself |
 
 The checks with client sources were made once during integration and are not part of the automated tests. The results for the current commit are in [Actions](https://github.com/AlexRosbach/PalaverBridge/actions/workflows/pr-validation.yml).
 
