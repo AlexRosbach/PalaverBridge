@@ -30,12 +30,12 @@ async def realtime(pcm):
     kinds, text, audio = [], "", 0
     async with c.realtime.connect(model="haru-4b") as conn:
         async def send():
-            data = pcm + bytes(48000 * 12)
+            data = pcm + bytes(48000 * 60)
             for i in range(0, len(data), 4800):
                 await conn.input_audio_buffer.append(audio=base64.b64encode(data[i:i+4800]).decode()); await asyncio.sleep(.1)
         task = asyncio.create_task(send())
         try:
-            async with asyncio.timeout(20):
+            async with asyncio.timeout(45):
                 async for e in conn:
                     if e.type not in kinds: kinds.append(e.type)
                     if e.type == "error": print("RT error", e.error)
