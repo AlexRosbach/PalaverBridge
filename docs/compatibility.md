@@ -9,6 +9,7 @@
 | Docker Compose | Both images built on Linux amd64 and arm64 runners. The CPU worker downloads its model files and runs Piper to Whisper. | No GPU reservation or user-provided model host |
 | Open WebUI | The upstream realtime call handler from v0.12.0 and main was exercised locally with direct audio and the delegated model flow | Simulated browser, database and model services |
 | OpenClaw | Native OpenAI relay and vLLM-compatible Talk driver code exercised with test audio and two sessions | Simulated backend services and SDK dependencies |
+| Haru-4B | The commands of the [guide](haru.md) with speech.cpp 0.20.0 and the `q8_0` model on Ubuntu 24.04, including audio returned to PalaverBridge | Graphics cards, and conversations in real time |
 | Home Assistant | Wyoming discovery, transcription, synthesis, optional handler and REST conversation responses | No real Assist satellite or device actions |
 | Hermes | OpenAI audio endpoints, session headers, authorization and response mapping | No connected production agent |
 

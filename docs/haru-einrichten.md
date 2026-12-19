@@ -28,7 +28,7 @@ sudo apt install -y curl unzip libvulkan1 vulkan-tools
 vulkaninfo --summary
 ```
 
-Deine Grafikkarte muss in der Liste stehen. Siehst du nur `llvmpipe`, fehlt der Vulkan-Treiber:
+Deine Grafikkarte muss in der Liste stehen. Kommt ein Fehler oder siehst du nur `llvmpipe`, fehlt der Vulkan-Treiber:
 
 - **NVIDIA:** Treiber für Server enthalten oft nur den Rechenteil. Installiere zusätzlich `libnvidia-gl-<Version>` passend zur Version aus `nvidia-smi`, zum Beispiel `libnvidia-gl-580`. Bei einem `-server`-Treiber nimm das Paket mit derselben Endung.
 - **AMD, Intel:** Installiere `mesa-vulkan-drivers`. Fehlt die Karte weiterhin, füge deinen Benutzer der Gruppe `render` hinzu und melde dich neu an.
