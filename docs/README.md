@@ -5,6 +5,7 @@
 - [Installation auf Deutsch](Start-DE.md) covers setup, credentials and the first call.
 - [Operations](Operations.md) covers deployment, HTTPS, persistence and updates.
 - [API reference](API.md) maps client keys, route names and capabilities.
+- [Compatibility](Compatibility.md) lists the tested interfaces, upstream projects and manual checks.
 - [Development](Development.md) describes the verification pipeline and test boundaries.
 
 ## Client guides · Deutsch

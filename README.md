@@ -40,6 +40,14 @@ VoxBridge connects the voice interfaces you already use to local services. Selec
 - Talk to a configured chat model, Hermes, OpenClaw or Home Assistant. For these conversations, speech recognition, text processing and playback happen in turns.
 - Use the German mobile web console for microphone calls and text requests. Open **Settings** to manage endpoints and provider credentials. Installing a client extension is unnecessary.
 
+## Product Screenshots
+
+The call console and the settings page below use isolated demonstration data. No personal recordings, addresses or credentials are displayed.
+
+| Voice calls | Provider settings |
+| --- | --- |
+| ![VoxBridge voice console](docs/screenshots/voxbridge-calls.png) | ![VoxBridge chat provider configuration](docs/screenshots/voxbridge-settings.png) |
+
 ## Quick Start
 
 ### Requirements
@@ -82,6 +90,12 @@ Run the second command once the voice worker is healthy. For a short test call u
 - Setup is local by default. External providers receive the audio or text routed to them. Credentials in the settings volume are protected by file permissions and stored in plaintext.
 - Use dedicated client keys. An agent request can trigger actions. Review tool grants in the receiving service before allowing other users to invoke it.
 - Realtime here means WebSocket audio at 24 kHz. WebRTC, the Responses API and arbitrary OpenAI event types are outside the supported subset. See [the compatibility table](docs/API.md).
+
+## Learn More
+
+- [German quick start](docs/Start-DE.md) and [client guides](docs/README.md)
+- [Compatibility and related projects](docs/Compatibility.md) with a checklist for your first end-to-end call
+- [Security policy](SECURITY.md) and [third-party components](THIRD_PARTY_NOTICES.md)
 
 ## Docker Images
 

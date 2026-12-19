@@ -10,6 +10,19 @@ import sys
 import aiohttp
 
 
+def compare_speech(sentence, words):
+    expected = re.findall(r"\w+", sentence.lower())
+    actual = re.findall(r"\w+", words.lower())
+    print("Sprachtest erwartet:", sentence)
+    print("Sprachtest erkannt:", words)
+    if expected != actual:
+        print("Hinweis: Wortlaut weicht ab. Vor Gerätesteuerung mit eigenen Sätzen prüfen.")
+    if not actual or difflib.SequenceMatcher(None, expected, actual).ratio() < 0.6:
+        print("Zu geringe Übereinstimmung im Sprachtest.")
+        return False
+    return True
+
+
 async def check():
     p = argparse.ArgumentParser()
     p.add_argument("--health", action="store_true", help="Nur den eigenen HTTP-Prozess prüfen")
@@ -45,10 +58,8 @@ async def check():
             async with c.post(base + "/v1/audio/transcriptions", headers=h, data=form) as r:
                 r.raise_for_status()
                 words = (await r.json())["text"]
-            if not words:
-                print("Sprachtest hat keinen Text erkannt.")
+            if not compare_speech(sentence, words):
                 return 1
-            print("Sprachtest erkannt:", words)
         if opts.haru:
             if info["busy"]:
                 print("Anruf läuft bereits. Test verschoben.")

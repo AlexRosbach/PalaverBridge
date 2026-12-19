@@ -55,6 +55,9 @@ docker compose exec bridge python probe.py --haru
 
 Den letzten Test nur mit freiem Haru ausführen. Er prüft den Audiofluss anhand stiller Frames. Der Sprachtest erzeugt einen kurzen deutschen Satz und transkribiert ihn. Bei externen Sprachdiensten geht dieser Satz an die eingetragenen Anbieter. Keiner der Tests gibt einem Agenten oder Gerät einen Auftrag.
 
+**Grenze des Sprachtests**  
+Der Test meldet Abweichungen und schlägt unter 60 % Wortfolgen-Übereinstimmung fehl. Ein positives Ergebnis beweist keine fehlerfreie Transkription. Bei der Überprüfung auf einem GitHub-Runner erkannte Whisper Base sieben von acht Wörtern, verwechselte aber „Sprachtest“ mit „Sprachdust“. Prüfe Namen, Zahlen und Verneinungen mit deinem Mikrofon. Schütze kritische Aktionen zusätzlich durch Bestätigungen im jeweiligen Zielsystem.
+
 ## 5. Clients verbinden
 
 Die Anleitungen für [Open WebUI](../integrations/openwebui/README.md), [Home Assistant](../integrations/homeassistant/README.md), [Hermes](../integrations/hermes/README.md) und [OpenClaw](../integrations/openclaw/README.md) beschreiben die jeweiligen Standardfunktionen. Für Home Assistant `WYOMING_BIND_IP` und `WYOMING_CLIENT_IP` in `.env` eintragen, danach `docker compose up -d` ausführen. Gerätebefehle zuerst mit einer reinen Statusabfrage ausprobieren.
