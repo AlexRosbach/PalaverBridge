@@ -74,9 +74,9 @@ class TokenTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.get("/v1/models", token)).status, 401)
 
     async def test_only_the_console_manages_tokens(self):
-        token = (await self.create(access=list(ACCESS)))["token"]
-        for key in (token, t.TOKENS["UI_API_KEY"], t.TOKENS["ADMIN_API_KEY"], "pb_" + "x" * 43):
-            status = 401 if key.startswith("pb_x") else 403
+        token, unknown = (await self.create(access=list(ACCESS)))["token"], "pb_" + "x" * 43
+        for key in (token, t.TOKENS["UI_API_KEY"], t.TOKENS["ADMIN_API_KEY"], unknown):
+            status = 401 if key == unknown else 403
             for path in ("/api/tokens", "/admin/settings") if key != t.TOKENS["ADMIN_API_KEY"] else ("/api/tokens",):
                 self.assertEqual((await self.get(path, key)).status, status, path)
             await self.create("Other", status=status, headers={"Authorization": "Bearer " + key})
