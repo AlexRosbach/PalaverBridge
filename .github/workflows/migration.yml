@@ -1,0 +1,40 @@
+name: Migration check (temporary)
+on:
+  push:
+    branches: [migration-check]
+permissions:
+  contents: read
+jobs:
+  move:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git checkout -q d23a9498ddccf27164a7709ce2fd2333fbefa9e8
+          sh init.sh --voice
+          docker compose up -d --build --wait --wait-timeout 600
+          key=$(sed -n 's/^ADMIN_API_KEY=//p' .env)
+          curl -fsS -X PUT http://127.0.0.1:8891/admin/settings -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d '{"values":{"VAD_RMS":"777"}}' -o /dev/null
+          sha256sum .env > "$RUNNER_TEMP/env.sum"
+      - name: Documented steps
+        run: |
+          set -x
+          docker compose -p voxbridge --profile voice down
+          git checkout -q "$GITHUB_SHA"
+          sed -n '/^docker compose build$/,/^docker compose up -d$/p' docs/operations.md > "$RUNNER_TEMP/steps.sh"
+          cat "$RUNNER_TEMP/steps.sh"
+          bash -e "$RUNNER_TEMP/steps.sh"
+      - run: |
+          docker compose up -d --wait --wait-timeout 300
+          sha256sum -c "$RUNNER_TEMP/env.sum"
+          key=$(sed -n 's/^ADMIN_API_KEY=//p' .env)
+          curl -fsS http://127.0.0.1:8891/admin/settings -H "Authorization: Bearer $key" | grep -o '"VAD_RMS": "777"'
+          docker compose exec -T bridge python -c "import os; s=os.stat('/data/settings.json'); print(s.st_uid, oct(s.st_mode))"
+          docker compose exec -T bridge python probe.py --voice
+          if docker compose logs voice | grep -i Download; then echo "models were downloaded again"; exit 1; fi
+          docker volume rm voxbridge_bridge_state voxbridge_speech_models
+          docker compose ps
