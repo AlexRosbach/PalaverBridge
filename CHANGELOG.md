@@ -11,6 +11,12 @@ User-facing changes are grouped by release. This repository is private.
 - Connect Home Assistant Assist over Wyoming for speech recognition and synthesis. An optional conversational handler is available for Haru.
 - Use a configurable OpenAI-compatible chat backend with streamed completions and tools. Proxy audio to independent speech services or run the German CPU worker.
 
+### Speech recognition
+
+- Choose the local Whisper model with `VOICE_MODEL`: `base` (default), `small` or `medium`. In our German comparison `medium` made about a third of the word errors of `base`, but needed 9 to 13 seconds for each sentence on two CPU threads. See the [measurements](voice/README.md).
+- Set the CPU and memory limits of the worker with `VOICE_CPUS` and `VOICE_MEMORY`. Previously a fixed limit of two CPUs made more than two threads useless.
+- Show in the console that a recording is being processed as soon as you stop speaking.
+
 ### Web console
 
 - Use calls and settings in one interface modelled on LanLens, with sidebar, service overview, conversation panel and provider tabs. It adapts to phones.

@@ -50,6 +50,11 @@ jobs:
           docker compose up -d --wait --wait-timeout 600
           docker compose exec -T bridge python probe.py --voice
           docker compose exec -T -e VOICE_TEST_MODELS=1 voice python -m unittest test_voice -v
+      - name: Switch to a larger Whisper model
+        run: |
+          VOICE_MODEL=small docker compose up -d --wait --wait-timeout 600
+          docker compose exec -T voice test -f /models/whisper-small/model.bin
+          docker compose exec -T bridge python probe.py --voice
       - name: Check health and settings storage across a restart
         run: |
           docker compose exec -T bridge python -c "import os; assert os.geteuid() and os.access('/data', os.W_OK)"

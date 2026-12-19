@@ -58,7 +58,7 @@ docker compose exec bridge python probe.py --haru
 Den letzten Test nur mit freiem Haru ausführen. Er prüft den Audiofluss anhand stiller Frames. Der Sprachtest erzeugt einen kurzen deutschen Satz und transkribiert ihn. Bei externen Sprachdiensten geht dieser Satz an die eingetragenen Anbieter. Keiner der Tests gibt einem Agenten oder Gerät einen Auftrag.
 
 **Grenze des Sprachtests**  
-Der Test meldet Abweichungen und verlangt mindestens 60 % Wortfolgen-Übereinstimmung. Weil Piper denselben Satz jedes Mal etwas anders spricht, macht er bis zu drei Versuche. Ein positives Ergebnis beweist keine fehlerfreie Transkription. Bei der Überprüfung auf einem GitHub-Runner erkannte Whisper Base sieben von acht Wörtern, verwechselte aber „Sprachtest“ mit „Sprachdust“. Prüfe Namen, Zahlen und Verneinungen mit deinem Mikrofon. Schütze kritische Aktionen zusätzlich durch Bestätigungen im jeweiligen Zielsystem.
+Der Test meldet Abweichungen und verlangt mindestens 60 % Wortfolgen-Übereinstimmung. Weil Piper denselben Satz jedes Mal etwas anders spricht, macht er bis zu drei Versuche. Ein positives Ergebnis beweist keine fehlerfreie Transkription. Bei der Überprüfung auf einem GitHub-Runner erkannte Whisper Base sieben von acht Wörtern, verwechselte aber „Sprachtest“ mit „Sprachdust“. Prüfe Namen, Zahlen und Verneinungen mit deinem Mikrofon. Für genauere Erkennung kannst du [ein größeres Whisper-Modell wählen](../voice/README.md#whisper-modell-wählen). Schütze kritische Aktionen zusätzlich durch Bestätigungen im jeweiligen Zielsystem.
 
 ## 5. Clients verbinden
 
@@ -74,6 +74,7 @@ Die Anleitungen für [Open WebUI](../integrations/openwebui/README.md), [Home As
 | Haru belegt | Anderen Anruf beenden. speech.cpp und Port 8890 prüfen. |
 | Text geht, Sprache fehlt | `docker compose ps` und `docker compose logs --tail=80 voice`. Bei externem TTS wird Mono-WAV mit 16 Bit erwartet. |
 | Satz endet zu früh | Mikrofonpegel und Sprachschwelle prüfen. Nach rund 640 ms Stille wird ein Beitrag abgeschlossen. |
+| Befehle werden falsch verstanden | `VOICE_MODEL=medium` in der `.env` setzen oder einen externen Whisper-Dienst auf einer GPU eintragen. [Vergleich und Wartezeiten](../voice/README.md#whisper-modell-wählen) |
 | Verzögerung unter Last | `VOICE_THREADS=1` ausprobieren. VRAM mit `nvidia-smi` prüfen. VoxBridge reserviert keine GPU und steuert den Modellserver nicht. |
 
 [Mehr zu Updates und Datensicherung](Operations.md)

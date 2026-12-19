@@ -59,7 +59,7 @@ The screenshots below use isolated demonstration data and documentation IP range
 
 ### Requirements
 
-Linux with Docker Engine and Compose v2, a private repository checkout and at least one reachable backend. The bridge performs protocol conversion on the CPU. The optional German speech worker downloads about 211 MB of model data on first start, in addition to the container layers. Existing GPU services stay under your control.
+Linux with Docker Engine and Compose v2, a private repository checkout and at least one reachable backend. The bridge performs protocol conversion on the CPU. The optional German speech worker downloads about 211 MB of model data on first start, in addition to the container layers. Larger Whisper models are [optional](voice/README.md). Existing GPU services stay under your control.
 
 ### 1. Start VoxBridge
 

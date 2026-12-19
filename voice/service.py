@@ -14,31 +14,52 @@ from aiohttp import web
 
 log = logging.getLogger("voice")
 ROOT = Path("/models")
-WHISPER = "Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+# Revision and SHA-256 of model.bin. All three use the same multilingual vocabulary.
+WHISPER_MODELS = {
+    "base": ("ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+             "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"),
+    "small": ("536b0662742c02347bc0e980a01041f333bce120",
+              "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),
+    "medium": ("08e178d48790749d25932bbc082711ddcfdfbc4f",
+               "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"),
+}
 PIPER = ("rhasspy/piper-voices/resolve/0ca208afc2a2ee102b1e961e72e0a7e4907be3d0/"
          "de/de_DE/thorsten/medium")
 VOICE = "de_DE-thorsten-medium.onnx"
-FILES = (
-    (WHISPER, "config.json", None),
-    (WHISPER, "tokenizer.json", None),
-    (WHISPER, "vocabulary.txt", None),
-    (WHISPER, "model.bin", "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"),
-    (PIPER, VOICE + ".json", None),
-    (PIPER, VOICE, "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f"),
-)
+VOICE_SHA256 = "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f"
 MAX_UPLOAD = 8 * 1024**2
 MAX_SECONDS = 120
 MAX_TEXT = 2500
 
 
-def fetch_models():
+def whisper_folder(model):
+    # Base stays at the top level, where existing volumes already hold it.
+    return ROOT if model == "base" else ROOT / f"whisper-{model}"
+
+
+def model_files(model):
+    """Source folder, destination folder, file name and checksum of every required file."""
+    revision, checksum = WHISPER_MODELS[model]
+    source, folder = f"Systran/faster-whisper-{model}/resolve/{revision}", whisper_folder(model)
+    return (
+        (source, folder, "config.json", None),
+        (source, folder, "tokenizer.json", None),
+        (source, folder, "vocabulary.txt", None),
+        (source, folder, "model.bin", checksum),
+        (PIPER, ROOT, VOICE + ".json", None),
+        (PIPER, ROOT, VOICE, VOICE_SHA256),
+    )
+
+
+def fetch_models(files):
     """Fetch missing files only. Do not query the hub at inference time."""
-    for repo, filename, checksum in FILES:
-        dest = ROOT / filename
+    for repo, folder, filename, checksum in files:
+        folder.mkdir(exist_ok=True)
+        dest = folder / filename
         if not dest.is_file():
-            log.info("Modell-Download: %s", filename)
-            with tempfile.TemporaryDirectory(dir=ROOT) as folder:
-                tmp = Path(folder) / filename
+            log.info("Modell-Download: %s", dest.relative_to(ROOT))
+            with tempfile.TemporaryDirectory(dir=ROOT) as scratch:
+                tmp = Path(scratch) / filename
                 # Fixed HTTPS origin with a pinned revision, no caller-supplied URL.
                 url = f"https://huggingface.co/{repo}/{filename}"
                 with urlopen(url, timeout=120) as src, tmp.open("wb") as stream:  # nosec B310
@@ -102,11 +123,11 @@ def decode(raw):
 
 
 class Engines:
-    def __init__(self, threads):
+    def __init__(self, threads, model="base"):
         from faster_whisper import WhisperModel
         from piper_tts import PiperVoice
 
-        self.whisper = WhisperModel(str(ROOT), device="cpu", compute_type="int8",
+        self.whisper = WhisperModel(str(whisper_folder(model)), device="cpu", compute_type="int8",
                                     cpu_threads=threads, local_files_only=True)
         self.piper = PiperVoice.load(str(ROOT / VOICE), use_cuda=False)
 
@@ -211,6 +232,10 @@ if __name__ == "__main__":
     key = os.environ.get("VOICE_TOKEN", "")
     if len(key) < 24:
         raise SystemExit("VOICE_TOKEN fehlt oder ist zu kurz.")
-    fetch_models()
+    choice = os.environ.get("VOICE_MODEL") or "base"
+    if choice not in WHISPER_MODELS:
+        raise SystemExit("VOICE_MODEL muss einer dieser Werte sein: " + ", ".join(WHISPER_MODELS))
+    fetch_models(model_files(choice))
     workers = max(1, min(int(os.environ.get("VOICE_THREADS", "2")), 8))
-    web.run_app(make_app(Engines(workers), key), host="127.0.0.1", port=8892, access_log=None)
+    log.info("Whisper-Modell %s mit %d Threads", choice, workers)
+    web.run_app(make_app(Engines(workers, choice), key), host="127.0.0.1", port=8892, access_log=None)

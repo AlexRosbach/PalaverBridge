@@ -11,7 +11,7 @@ The Linux host network makes host-local model servers reachable at 127.0.0.1. Vo
 | Existing speech.cpp | `127.0.0.1:8890` | Optional existing process, started outside Compose |
 | Wyoming | Off, configurable TCP 10300 | Home Assistant only |
 | `bridge_state` | `/data/settings.json` | Changed settings and upstream credentials, mode 0600 |
-| `speech_models` | `/models` | Downloaded model cache |
+| `speech_models` | `/models` | Downloaded model cache, one folder for each larger Whisper model |
 
 Run `sh init.sh` once. The optional switches `--lan`, `--voice` and `--wyoming` select the bind address, CPU profile and unauthenticated Wyoming listener respectively. Keep the listener off until source restrictions are in place. Configure `WYOMING_CLIENT_IP` before enabling it on a LAN. Set `WYOMING_DIALOGUE=1` only for the experimental Haru conversation handler.
 

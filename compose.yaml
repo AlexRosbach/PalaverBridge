@@ -77,14 +77,15 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     pids_limit: 160
-    mem_limit: 3g
-    cpus: 2.0
+    mem_limit: ${VOICE_MEMORY:-3g}
+    cpus: ${VOICE_CPUS:-2.0}
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=256m,mode=1777
     volumes:
       - speech_models:/models
     environment:
       VOICE_TOKEN: ${VOICE_TOKEN:-}
+      VOICE_MODEL: ${VOICE_MODEL:-base}
       VOICE_THREADS: ${VOICE_THREADS:-2}
 volumes:
   bridge_state:

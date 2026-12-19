@@ -278,16 +278,21 @@ function handleServer(call, event) {
       call.node.port.postMessage({type: 'audio', pcm}, [pcm.buffer])
       return
     }
+    case 'input_audio_buffer.committed':
+      // Recognition can take several seconds with a larger model.
+      call.waiting = true
+      return draw()
     case 'conversation.item.input_audio_transcription.failed':
       call.waiting = false
       notice(event.error?.message || t('e_transcription'))
       return draw()
     case 'conversation.item.input_audio_transcription.completed': {
       const text = event.transcript?.trim()
-      if (!text) return
-      notice()
-      addMessage(true, text)
-      call.waiting = true
+      call.waiting = !!text
+      if (text) {
+        notice()
+        addMessage(true, text)
+      }
       return draw()
     }
     case 'response.output_audio_transcript.delta':

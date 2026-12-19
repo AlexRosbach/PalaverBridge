@@ -119,14 +119,27 @@ class ModelTest(unittest.TestCase):
         raw = b"demo model"
         checksum = hashlib.sha256(raw).hexdigest()
         with tempfile.TemporaryDirectory() as folder, patch.object(service, "ROOT", Path(folder)), \
-                patch.object(service, "FILES", (("test", "example", checksum),)), \
                 patch.object(service, "urlopen", return_value=io.BytesIO(raw)) as url:
-            service.fetch_models()
-            service.fetch_models()
+            target = Path(folder) / "whisper-test"
+            files = (("test", target, "example", checksum),)
+            service.fetch_models(files)
+            service.fetch_models(files)
             url.assert_called_once()
-            (Path(folder) / "example").write_bytes(b"corrupt")
+            self.assertEqual((target / "example").read_bytes(), raw)
+            (target / "example").write_bytes(b"corrupt")
             with self.assertRaises(ValueError):
-                service.fetch_models()
+                service.fetch_models(files)
+
+    def test_model_selection(self):
+        for model in service.WHISPER_MODELS:
+            files = service.model_files(model)
+            self.assertEqual(len({folder / name for _, folder, name, _ in files}), 6)
+            checksums = {name: checksum for _, _, name, checksum in files if checksum}
+            self.assertEqual(set(checksums), {"model.bin", service.VOICE})
+            self.assertTrue(all(len(value) == 64 for value in checksums.values()))
+        # An existing volume keeps its Base model, larger ones never overwrite it.
+        self.assertEqual(service.whisper_folder("base"), service.ROOT)
+        self.assertEqual(service.whisper_folder("medium"), service.ROOT / "whisper-medium")
 
     @unittest.skipUnless(importlib.util.find_spec("av"), "PyAV nur im Voice-Image")
     def test_audio_decode(self):
@@ -138,7 +151,7 @@ class ModelTest(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv("VOICE_TEST_MODELS") == "1", "Benötigt installierte Modelle")
     def test_real_models(self):
-        engines = service.Engines(2)
+        engines = service.Engines(2, os.getenv("VOICE_MODEL") or "base")
         wav = engines.speak("Guten Morgen. Wie geht es dir heute?")
         with wave.open(io.BytesIO(wav), "rb") as reader:
             self.assertEqual(reader.getparams()[:3], (1, 2, 22050))
