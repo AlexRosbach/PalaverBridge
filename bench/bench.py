@@ -24,13 +24,14 @@ def dist(a, b):
 W = Path("/tmp/b"); W.mkdir(exist_ok=True)
 if len(sys.argv) > 1:
     from faster_whisper import WhisperModel
+    sys.path.insert(0, "voice"); from service import decode
     name, threads = sys.argv[1], int(sys.argv[2])
     t = time.time(); m = WhisperModel(str(W / name), device="cpu", compute_type="int8", cpu_threads=threads, local_files_only=True); load = time.time() - t
     err = n = exact = 0; times = []; bad = []
     for i, s in enumerate(S):
         for k in range(3):
             t = time.time()
-            seg, _ = m.transcribe(str(W / f"{i}-{k}.wav"), language="de", beam_size=5, temperature=0, vad_filter=True, condition_on_previous_text=False)
+            seg, _ = m.transcribe(decode((W / f"{i}-{k}.wav").read_bytes()), language="de", beam_size=5, temperature=0, vad_filter=True, condition_on_previous_text=False)
             got = "".join(x.text for x in seg).strip(); times.append(time.time() - t)
             d = dist(words(s), words(got)); err += d; n += len(words(s)); exact += not d
             if d and k == 0: bad.append(got)
