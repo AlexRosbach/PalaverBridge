@@ -116,7 +116,7 @@ class TestGateway(unittest.IsolatedAsyncioTestCase):
         for key, expected in ((LLM, {"llm"}), (HARU, {"haru-4b"}), (t.AUDIO, {"whisper-1", "piper"}),
                               (t.BRIDGE, {"haru-4b", "openwebui"}), ("HA_TARGET_KEY", {"homeassistant"}),
                               ("HERMES_TARGET_KEY", {"hermes"}), ("OPENCLAW_TARGET_KEY", {"openclaw"}),
-                              (t.UI, {"haru-4b", "llm", "hermes", "openclaw", "homeassistant"})):
+                              (t.UI, {"haru-4b", "haru-hermes", "llm", "hermes", "openclaw", "homeassistant"})):
             with self.subTest(key=key):
                 self.assertEqual(await ids(key), expected)
 

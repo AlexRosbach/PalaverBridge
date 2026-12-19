@@ -143,5 +143,6 @@ export function mountTokens(panel, callbacks) {
   value(addresses, 'apiBase', 'api_base', location.origin + '/v1')
   value(addresses, 'apiRealtime', 'api_realtime', location.origin.replace(/^http/, 'ws') + '/v1/realtime?model=haru-4b')
   value(addresses, 'apiModel', 'api_model', 'haru-4b')
+  value(addresses, 'apiCompanion', 'api_companion', 'haru-hermes')
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) add('p', panel, {i18n: 'api_loopback', className: 'alert warn'})
 }

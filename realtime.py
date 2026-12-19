@@ -11,12 +11,11 @@ import time
 
 from aiohttp import ClientError, WSMsgType, WSServerHandshakeError
 
+from dialogue import FRAME, RATE, waiting_phrase
 from messages import error_body, translate
-from services import DELEGATE, DIRECT, Problem, Turn, wav_bytes
+from services import COMPANION, DELEGATE, DIRECT, Problem, Turn, wav_bytes
 
 log = logging.getLogger("bridge")
-RATE = 24000
-FRAME = 3200 * 2
 CHUNK = 960 * 2
 BACKLOG = 10 * RATE * 2
 
@@ -59,8 +58,9 @@ async def race(*jobs):
 
 
 class Response:
-    def __init__(self, channel, metadata=None):
+    def __init__(self, channel, metadata=None, spoken=True):
         self.c = channel
+        self.spoken = spoken
         self.id = ident("resp")
         self.item_id = ident("item")
         self.text = ""
@@ -102,7 +102,8 @@ class Response:
         if function is None:
             part = {"type": "output_audio", "transcript": self.text}
             await self.c.emit("response.output_audio.done", **self.coords)
-            await self.c.emit("response.output_audio_transcript.done", **self.coords, transcript=self.text)
+            if self.spoken:
+                await self.c.emit("response.output_audio_transcript.done", **self.coords, transcript=self.text)
             await self.c.emit("response.content_part.done", **self.coords, part=part)
             self.message.update(status="completed" if status == "completed" else "incomplete", content=[part])
         item = function or self.message
@@ -114,6 +115,7 @@ class Response:
 class Channel:
     def __init__(self, ws, services, target, lang="de"):
         self.ws, self.s, self.model, self.lang = ws, services, target, lang
+        self.target = "hermes" if target == COMPANION else target
         self.sid = ident("sess")
         self.current = None
         self.first = None
@@ -168,7 +170,9 @@ class Channel:
         else:
             if not self.s.cfg.voice_enabled:
                 raise Problem("Sprachdienst fehlt. Compose-Profil voice starten.", 503)
-            if self.model != DELEGATE and self.model not in self.s.cfg.agents:
+            if self.model == COMPANION and not self.s.cfg.haru:
+                raise Problem("Direktgespräch ist deaktiviert", 503)
+            if self.model != DELEGATE and self.target not in self.s.cfg.agents:
                 raise Problem("Agent noch nicht eingerichtet", 503)
             if self.model == DELEGATE and self.autoreply:
                 raise Problem("openwebui benötigt einen Open-WebUI-Anruf")
@@ -317,7 +321,8 @@ class AgentCall:
     """
     def __init__(self, channel):
         self.c = channel
-        self.turn = Turn(channel.s, channel.model)
+        self.turn = Turn(channel.s, channel.target)
+        self.phrase = None
         self.pending = {}
         self.calls = {}
         self.queue = asyncio.Queue(2)
@@ -334,7 +339,15 @@ class AgentCall:
         self.blocked = False
 
     async def run(self):
-        await race(self.receive(), self.work())
+        try:
+            await race(self.receive(), self.work())
+        finally:
+            self.drop_phrase()
+
+    def drop_phrase(self):
+        if self.phrase:
+            self.phrase.cancel()
+            self.phrase = None
 
     async def receive(self):
         async for e in self.c.incoming():
@@ -359,6 +372,7 @@ class AgentCall:
                 item_id = e.get("item_id")
                 if isinstance(item_id, str) and self.pending.pop(item_id, None) is not None and self.queue.empty():
                     self.busy = self.talking
+                    self.drop_phrase()
             elif kind == "conversation.item.create":
                 item = e["item"]
                 cid = item.get("call_id")
@@ -419,6 +433,10 @@ class AgentCall:
                           audio_end_ms=len(self.raw) // 48)
         await self.c.emit("input_audio_buffer.committed", item_id=iid, previous_item_id=None)
         self.enqueue("asr", bytes(self.raw), iid)
+        if self.c.model == COMPANION:
+            # Recognition takes a moment anyway. Haru prepares its phrase meanwhile.
+            self.drop_phrase()
+            self.phrase = asyncio.create_task(waiting_phrase(self.c.s, bytes(self.raw)))
         self.busy = True
         self.reset()
 
@@ -462,6 +480,7 @@ class AgentCall:
                     # One failed request must not end the call. The caller can simply speak again.
                     log.warning("Transkription fehlgeschlagen (%s)", problem.code)
                     self.busy = False
+                    self.drop_phrase()
                     await self.transcript(extra, "", problem=problem)
                     continue
                 if text and not self.c.autoreply:
@@ -471,11 +490,12 @@ class AgentCall:
                     await self.dispatch(extra, text)
                 elif not text:
                     self.busy = False
+                    self.drop_phrase()
                 continue
             self.busy = self.talking = True
             try:
                 if what == "ask":
-                    data = await self.turn.ask(data)
+                    data = await self.ask(data)
                 await self.read_answer(data, extra)
             except Problem as problem:
                 # Report the failed turn and keep listening. The request is never repeated automatically.
@@ -485,7 +505,34 @@ class AgentCall:
                 await self.c.current.finish(problem=problem)
             finally:
                 self.reset()
+                self.drop_phrase()
                 self.talking = self.busy = False
+
+    async def ask(self, text):
+        phrase = self.phrase
+        if not phrase:
+            return await self.turn.ask(text)
+        answer = asyncio.create_task(self.turn.ask(text))
+        try:
+            await asyncio.wait({answer, phrase}, return_when=asyncio.FIRST_COMPLETED)
+            if not answer.done() and not phrase.cancelled() and (pcm := phrase.result()):
+                # Without a transcript, clients do not store the phrase as part of the answer.
+                r = Response(self.c, spoken=False)
+                await r.begin()
+                await self.play(r, pcm)
+                await r.finish()
+            return await answer
+        finally:
+            answer.cancel()
+            await asyncio.gather(answer, return_exceptions=True)
+
+    async def play(self, r, pcm, text=""):
+        start = time.monotonic()
+        for offset in range(0, len(pcm), CHUNK * 2):
+            if r.cancel:
+                break
+            await r.sound(pcm[offset:offset + CHUNK * 2], text if not offset else "")
+            await asyncio.sleep(max(0, start + min(offset + CHUNK * 2, len(pcm)) / 48000 - time.monotonic()))
 
     async def read_answer(self, answer, meta):
         r = Response(self.c, meta)
@@ -503,11 +550,6 @@ class AgentCall:
                 cut = cut + 1 if cut > 0 else 320
             phrase, answer = answer[:cut], answer[cut:].lstrip()
             pcm = await self.c.s.speak(phrase.strip())
-            t0 = time.monotonic()
-            for offset in range(0, len(pcm), CHUNK * 2):
-                if r.cancel:
-                    break
-                await r.sound(pcm[offset:offset + CHUNK * 2], (phrase.strip() + (" " if answer else "")) if not offset else "")
-                await asyncio.sleep(max(0, t0 + min(offset + CHUNK * 2, len(pcm)) / 48000 - time.monotonic()))
+            await self.play(r, pcm, phrase.strip() + (" " if answer else ""))
         await r.finish()
 

@@ -4,7 +4,8 @@ import {api, checkSession, failure, mountSession, signOut} from './session.js'
 import {$, drawServices, icon, mountShell, showApp} from './shell.js'
 import {startWave} from './wave.js'
 
-const NAMES = {haru: 'Haru', llm: 'LLM', hermes: 'Hermes', openclaw: 'OpenClaw', homeassistant: 'Home Assistant'}
+const COMPANION = 'haru-hermes'
+const NAMES = {haru: 'Haru', [COMPANION]: 'Haru + Hermes', llm: 'LLM', hermes: 'Hermes', openclaw: 'OpenClaw', homeassistant: 'Home Assistant'}
 const secure = window.isSecureContext
 const hasMic = secure && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.AudioContext
 
@@ -15,14 +16,18 @@ const choices = Object.entries(NAMES).map(([id, name]) => {
   const button = document.createElement('button')
   button.type = 'button'
   button.dataset.target = id
-  button.innerHTML = icon(id)
+  button.innerHTML = icon(id === COMPANION ? 'phone' : id)
   button.append(name)
   button.onclick = () => choose(id)
   $('choices').append(button)
   return button
 })
 
-const available = id => !!(id === 'haru' ? status?.haru : status?.targets?.[id])
+const available = id => id === COMPANION ? available('haru') && available('hermes')
+  : !!(id === 'haru' ? status?.haru : status?.targets?.[id])
+
+/* Hermes gives every answer, also when Haru bridges the wait. */
+const backend = () => target === COMPANION ? 'hermes' : target
 
 function notice(message = '') {
   $('note').textContent = message
@@ -38,7 +43,7 @@ function resetHistory() {
 
 function addMessage(own, text) {
   const line = document.createElement('p'), author = document.createElement('b'), content = document.createElement('span')
-  author.textContent = own ? t('you') : NAMES[target]
+  author.textContent = own ? t('you') : NAMES[backend()]
   content.textContent = text
   line.append(author, content)
   if (own) line.className = 'own'
@@ -72,7 +77,9 @@ function describe(ready, occupied, chat) {
   if (occupied) return 'd_occupied'
   if (!secure) return 'd_insecure'
   if (!hasMic) return 'd_no_mic'
-  if (chat) return status.voice ? 'd_agent' : 'd_no_voice'
+  if (chat && !status.voice) return 'd_no_voice'
+  if (target === COMPANION) return 'd_companion'
+  if (chat) return 'd_agent'
   return 'd_haru'
 }
 
@@ -190,7 +197,7 @@ async function ask(event) {
   notice()
   addMessage(true, text)
   asking = true
-  const result = await request('/api/ask', {target, text})
+  const result = await request('/api/ask', {target: backend(), text})
   asking = false
   if (result && status) {
     if (typeof result.answer === 'string') addMessage(false, result.answer)

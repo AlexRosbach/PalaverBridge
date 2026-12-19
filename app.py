@@ -14,7 +14,7 @@ from formats import FORMATS, encode
 from gateway import ask_text, chat
 from messages import error_body, language, translate
 from realtime import Channel
-from services import DELEGATE, DIRECT, SCOPE, TARGETS, Config, Problem, Services
+from services import COMPANION, DELEGATE, DIRECT, SCOPE, TARGETS, Config, Problem, Services
 from tokens import PREFIX, Tokens
 from version import VERSION
 
@@ -26,7 +26,7 @@ SOCKETS = web.AppKey("sockets", set)
 AUTH = web.AppKey("auth", Auth)
 TOKENS = web.AppKey("tokens", Tokens)
 TOKEN_ID = web.ResponseKey("token", str)
-MODELS = (DIRECT, DELEGATE, *TARGETS)
+MODELS = (DIRECT, COMPANION, DELEGATE, *TARGETS)
 MAX_CALLS = 12
 SESSION_SCOPES = frozenset(SCOPE["UI_API_KEY"] | SCOPE["ADMIN_API_KEY"])
 # The only files served to a browser. Nothing is resolved from a request path.
@@ -226,6 +226,8 @@ async def models(req):
     items = [m for m in TARGETS if m in allowed and m in cfg.agents]
     if cfg.haru and (DIRECT in allowed or "haru" in allowed):
         items.append(DIRECT)
+        if "hermes" in items and DIRECT in allowed and cfg.voice_enabled:
+            items.append(COMPANION)
     if DELEGATE in allowed and cfg.voice_enabled:
         items.append(DELEGATE)
     if "audio" in allowed:
@@ -288,7 +290,8 @@ async def realtime(req):
         model = DIRECT
     if model not in MODELS:
         raise Problem("Unbekanntes Echtzeitmodell", 400, "model_not_found")
-    require(req, model)
+    for scope in (DIRECT, "hermes") if model == COMPANION else (model,):
+        require(req, scope)
     lang = request_language(req)
     pool = req.app[SOCKETS]
     if len(pool) >= MAX_CALLS:

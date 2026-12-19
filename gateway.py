@@ -7,7 +7,7 @@ import aiohttp
 from aiohttp import web
 
 from dialogue import ask_haru
-from services import DIRECT, TARGETS, Problem, Turn
+from services import COMPANION, DIRECT, TARGETS, Problem, Turn
 
 FORWARD = frozenset(("messages", "stream", "temperature", "top_p", "max_tokens", "max_completion_tokens",
                      "tools", "tool_choice", "parallel_tool_calls", "stop", "response_format", "stream_options",
@@ -77,7 +77,8 @@ async def chat(s, req, data, allowed):
     if not allowed:
         raise Problem("Ungültiger Schlüssel", 401)
     model = data.get("model")
-    target = "haru" if model == DIRECT else model
+    # There is no wait to bridge in a written conversation.
+    target = {DIRECT: "haru", COMPANION: "hermes"}.get(model, model)
     if target not in ("haru", *TARGETS):
         raise Problem("Unbekanntes Chatmodell", 400, "model_not_found")
     if target not in allowed:

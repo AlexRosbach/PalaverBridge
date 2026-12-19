@@ -14,6 +14,8 @@ import aiohttp
 
 DIRECT = "haru-4b"
 DELEGATE = "openwebui"
+# Hermes answers every request. Haru only bridges the wait.
+COMPANION = "haru-hermes"
 TARGETS = ("hermes", "openclaw", "homeassistant", "llm")
 SCOPE = {
     "BRIDGE_API_KEY": {DIRECT, DELEGATE, "haru"},
