@@ -4,16 +4,18 @@
 
 # PalaverBridge
 
-> **One gateway for local voice and chat.**
+> **Use Haru through the OpenAI API.**
 
-### Self-hosted speech, realtime calls and agent connections
+### Self-hosted gateway for local voice and chat
 
 [![Version](https://img.shields.io/badge/version-0.1.0-6366f1)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![PR validation](https://github.com/AlexRosbach/PalaverBridge/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/AlexRosbach/PalaverBridge/actions/workflows/pr-validation.yml)
 [![Deployment](https://img.shields.io/badge/Docker-Compose-0ea5e9)](compose.yaml)
 
-PalaverBridge connects the voice interfaces you already use to services on your own network. Choose the chat model, speech recognition and voice independently, or let an agent answer with its own permissions.
+Haru-4B holds natural spoken conversations, but speech.cpp serves it over a WebSocket protocol of its own that OpenAI clients do not speak. PalaverBridge translates between the two, so Home Assistant, OpenClaw, Hermes and other programs can use Haru with an address and a token.
+
+The same gateway also offers local speech recognition and synthesis, and can pass requests to your own chat model or agent. The web console is there to set it up and try it out.
 
 [Deutscher Schnellstart](docs/schnellstart.md) · [Documentation](docs/README.md) · [API](docs/api.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
@@ -23,15 +25,24 @@ PalaverBridge connects the voice interfaces you already use to services on your 
 
 ## At a Glance
 
-### Keep your existing clients
+### What gets translated
 
-| Client | Connection | Guide |
+| OpenAI interface | What Haru does |
+| --- | --- |
+| Realtime API, `/v1/realtime` | Live conversation. Haru hears and speaks at the same time. |
+| Chat Completions, `/v1/chat/completions` | Answers one written question. The gateway speaks it to Haru and returns the text. |
+
+### Connect your programs
+
+Create a token for each program under **Settings → API tokens** and enter it there with the address of PalaverBridge.
+
+| Program | How it uses Haru | Guide |
 | --- | --- | --- |
-| Open WebUI | Realtime voice calls | [Set up](docs/clients/open-webui.md) |
-| Home Assistant | Assist over the Wyoming Protocol | [Set up](docs/clients/home-assistant.md) |
-| Hermes Agent | Speech recognition and synthesis | [Set up](docs/clients/hermes.md) |
-| OpenClaw Talk | Realtime voice calls | [Set up](docs/clients/openclaw.md) |
-| OpenAI-compatible chat clients | Chat Completions, including streaming | [API](docs/api.md) |
+| Home Assistant | Conversation agent in Assist | [Set up](docs/clients/home-assistant.md) |
+| OpenClaw | Live calls in Talk | [Set up](docs/clients/openclaw.md) |
+| Hermes Agent | A tool the agent can ask, plus speech recognition and synthesis | [Set up](docs/clients/hermes.md) |
+| Open WebUI | Live calls | [Set up](docs/clients/open-webui.md) |
+| Other OpenAI clients | Realtime or Chat Completions | [API](docs/api.md) |
 
 ### Choose who answers
 
@@ -43,6 +54,7 @@ PalaverBridge connects the voice interfaces you already use to services on your 
 
 - Make calls and send text requests in German or English, with a dark and a light theme, on desktop and phone.
 - Connect services, models and agents on the settings page. Stored keys are never sent back to the browser.
+- Create, check and revoke an API token for each program.
 
 The built-in speech service understands and speaks **German** and runs on the CPU. You can replace recognition and synthesis with external services independently.
 
@@ -54,9 +66,9 @@ The screenshots use demonstration data and documentation IP ranges.
 | --- | --- |
 | ![Call console with a Home Assistant conversation](docs/screenshots/palaverbridge-calls.png) | ![Chat provider configuration](docs/screenshots/palaverbridge-settings.png) |
 
-| Light theme in German | First setup |
+| API tokens for other programs | First setup |
 | --- | --- |
-| ![Call console in the light theme](docs/screenshots/palaverbridge-light.png) | ![First setup with a new password](docs/screenshots/palaverbridge-setup.png) |
+| ![API tokens for Hermes, OpenClaw and Home Assistant](docs/screenshots/palaverbridge-tokens.png) | ![First setup with a new password](docs/screenshots/palaverbridge-setup.png) |
 
 <p align="center"><img src="docs/screenshots/palaverbridge-mobile.png" alt="PalaverBridge on a phone" width="260"></p>
 
@@ -71,7 +83,9 @@ sh init.sh --voice
 docker compose up -d --build
 ```
 
-Open <http://127.0.0.1:8891/settings> and choose a password within 60 minutes. Connect a service, then start talking under **Calls**. The same password covers both pages.
+Open <http://127.0.0.1:8891/settings> and choose a password within 60 minutes. Enter the address of your [Haru server](docs/haru.md), try it under **Calls**, then create a token for each program under **API tokens**.
+
+Programs on other servers need PalaverBridge on the LAN. Use `sh init.sh --lan --voice` for that.
 
 The [installation guide](docs/installation.md) covers access from other devices, the first call and troubleshooting.
 

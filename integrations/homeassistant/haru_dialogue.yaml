@@ -1,5 +1,5 @@
 # Independent package for a voice satellite. PalaverBridge needs the voice profile.
-# haru_dialogue_auth in secrets.yaml contains "Bearer" and HARU_TARGET_KEY.
+# haru_dialogue_auth in secrets.yaml contains "Bearer" and a token with the permission Haru.
 # Replace assist_satellite.bitte_ersetzen with the entity of your satellite.
 rest_command:
   haru_frage_haru:

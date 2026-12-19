@@ -164,7 +164,7 @@ class TokenTest(unittest.IsolatedAsyncioTestCase):
                 await ws.send_json({"type": "input_audio_buffer.append", "audio": sound})
             started = asyncio.get_running_loop().time()
             async with asyncio.timeout(10):
-                while len(self.received) < 30:
+                while len(self.received) < 30:  # noqa: ASYNC110
                     await asyncio.sleep(.02)
             # 30 frames are four seconds of audio.
             self.assertLess(asyncio.get_running_loop().time() - started, 3.2)

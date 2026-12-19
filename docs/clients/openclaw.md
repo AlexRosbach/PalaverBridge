@@ -18,7 +18,7 @@ The [patch files](../../integrations/openclaw/) replace the active Talk profile.
 
 ## Talk to Haru
 
-1. Set `HARU_BRIDGE_API_KEY` on the OpenClaw host to the value of `BRIDGE_API_KEY`.
+1. Create a token named OpenClaw with the permission **Haru** under **Settings → API tokens** in PalaverBridge. Set `HARU_BRIDGE_API_KEY` on the OpenClaw host to this token.
 2. Apply the patch as the OpenClaw service user:
 
    ```bash
@@ -61,7 +61,7 @@ To undo it, run `openclaw config set gateway.http.endpoints.chatCompletions.enab
 PalaverBridge recognizes your speech, your agent answers, and the speech service reads the answer aloud. Everyone who can use Talk gets the permissions of the agent.
 
 1. Set up [Call OpenClaw from PalaverBridge](#call-openclaw-from-palaverbridge) and the [speech service](../speech.md).
-2. Set `OPENCLAW_TARGET_KEY` on the OpenClaw host to the same value as in PalaverBridge. The gateway token stays in PalaverBridge.
+2. Create a token with the permission **OpenClaw** in PalaverBridge and set `OPENCLAW_TARGET_KEY` on the OpenClaw host to it. The gateway token stays in PalaverBridge.
 3. Apply `talk-agent.patch.json` or `talk-openai-agent.patch.json` as above. In the `vllm` file, `?model=openclaw` must stay in the address.
 4. Say "Merk dir die Zahl 42", then ask in the same call "Welche Zahl habe ich genannt?". Each call is its own session.
 
@@ -69,7 +69,7 @@ The name `haru` in the `vllm` files is only the name of the connection profile.
 
 ## Speech output for messages
 
-OpenClaw can also use PalaverBridge for its separate speech output. Use the base URL `http://palaverbridge-host:8891/v1` and `AUDIO_API_KEY`. MP3, Opus and WAV are supported.
+OpenClaw can also use PalaverBridge for its separate speech output. Use the base URL `http://palaverbridge-host:8891/v1` and a token with the permission **Speech recognition and synthesis**. MP3, Opus and WAV are supported.
 
 ## References
 
