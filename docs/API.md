@@ -1,0 +1,68 @@
+# API reference
+
+Replace `http://127.0.0.1:8891/v1` with the reachable internal base. Use `Authorization: Bearer <key>` over a tunnel or TLS. Client keys are generated with `sh init.sh`. Never give client applications the administrator key.
+
+## Route selection
+
+| Credential | Model or capability | Use |
+| --- | --- | --- |
+| `BRIDGE_API_KEY` | `haru-4b` or `openwebui` | Direct realtime calls, experimental Haru text questions, or Open WebUI delegation |
+| `AUDIO_API_KEY` | `whisper-1`, `piper` | Speech recognition and synthesis only |
+| `LLM_TARGET_KEY` | `llm` | OpenAI-compatible chat backend, optional streamed tools and speech conversations |
+| `HERMES_TARGET_KEY` | `hermes` | One Hermes profile |
+| `OPENCLAW_TARGET_KEY` | `openclaw` | One OpenClaw agent |
+| `HA_TARGET_KEY` | `homeassistant` | One Home Assistant Conversation endpoint |
+| `HARU_TARGET_KEY` | `haru-4b` | Experimental text questions only |
+| `UI_API_KEY` | Web console | Direct speech, configured agents, status and text questions |
+| `ADMIN_API_KEY` | Administrator | Read and change service settings |
+
+## OpenAI-compatible subset
+
+| Method | Route | Contract |
+| --- | --- | --- |
+| GET | `/v1/models` | List aliases available to the supplied key. Configuration is not an upstream health guarantee. |
+| POST | `/v1/chat/completions` | JSON `model`, `messages`, optional `stream`. Only `llm` forwards conversation history, tools and live SSE from the upstream model. |
+| POST | `/v1/audio/transcriptions` | Multipart `file`, German, up to 8 MiB. JSON `text` by default or `response_format=text`. Local worker limit of 120 s. |
+| POST | `/v1/audio/speech` | JSON `input` up to 2,500 characters. `response_format` supports mp3 (default), wav, pcm, opus, flac and aac. Audio model and voice are selected at the gateway. |
+| WS | `/v1/realtime?model=…` | OpenAI-style events over a WebSocket. Mono PCM16 LE, 24 kHz. No WebRTC or ephemeral key exchange. |
+
+The `llm` alias fixes the destination and upstream model at the server. Streaming passes the upstream SSE payload through, including the upstream model name. Attach tool definitions only to clients that know how to execute and authorize them. VoxBridge itself does not execute OpenAI function calls. `openwebui` is a realtime-only delegation mode.
+
+For the other chat aliases the gateway forwards only the final user text to the selected service, once per request. SSE responses for those targets carry a single completed answer and a stop marker. Do not send tool definitions, historical instructions or structured output constraints to those aliases. Some targets execute real actions. A transport timeout does not prove that the action failed.
+
+### Examples on a loopback deployment
+
+```bash
+base=http://127.0.0.1:8891/v1
+key=$(sed -n 's/^LLM_TARGET_KEY=//p' .env)
+curl -fsS "$base/models" -H "Authorization: Bearer $key"
+curl -fsSN "$base/chat/completions" -H "Authorization: Bearer $key" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"llm","messages":[{"role":"user","content":"Was ist 2+3?"}],"stream":true}'
+unset key
+```
+
+```bash
+key=$(sed -n 's/^AUDIO_API_KEY=//p' .env)
+curl -fsS "$base/audio/speech" -H "Authorization: Bearer $key" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"piper","voice":"thorsten","input":"Guten Morgen.","response_format":"wav"}' -o test.wav
+curl -fsS "$base/audio/transcriptions" -H "Authorization: Bearer $key" \
+  -F file=@test.wav -F model=whisper-1 -F language=de
+unset key
+```
+
+### Realtime
+
+Wait for `session.created`. Send `session.update` with supported PCM formats and wait for `session.updated`. Send `input_audio_buffer.append` with Base64 PCM at microphone pace. Consume `response.output_audio.delta` and `response.done`. Cancellation and the Open WebUI function result flow are supported. Model switching requires a new call. A speech.cpp session is exclusive. A spoken agent turn stops after about 640 ms silence and cannot exceed 30 seconds. Agent playback is half-duplex. Long answers are shortened for speech.
+
+## Other interfaces
+
+- `GET /health` checks the process. `GET /api/status` requires the UI key. Configured agents are listed without sending them commands.
+- `POST /api/ask` takes `{"target":"hermes","text":"Wie spät ist es?"}` and returns `{"answer":"…"}`. Allowed targets depend on the key. `haru` uses TTS to play a short text question to speech.cpp and collects the generated text. This experimental path requires speech synthesis and allows 400 characters, 30 seconds of question audio and up to 20 seconds of reply audio. It can miss or truncate answers. No home control or stored conversation.
+- `GET /admin/settings` returns public field values and names of configured secrets. `PUT /admin/settings` accepts `{"values":{"VAD_RMS":"430"}}`. Send only the changed fields, as strings. Clear a saved credential with an explicit empty string. HTTP 409 indicates an active call.
+- Wyoming uses TCP 10300 independently of HTTP. See [Home Assistant](../integrations/homeassistant/README.md) for access controls, model discovery and Assist selection.
+
+## Errors
+
+Use HTTP 401 for a missing or invalid key, 403 for insufficient scope, 409 for conflicting sessions, 429 for concurrency limits, and 502–504 for backend failures. For a live WebSocket inspect `error.message`. Check the target service before retrying an action.

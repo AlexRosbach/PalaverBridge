@@ -1,0 +1,54 @@
+name: Docker build and scan
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate release metadata and both Compose profiles
+        run: |
+          sh init.sh --voice --wyoming
+          docker compose config --quiet
+          python scripts/check_project.py
+      - name: Build both images and run isolated tests
+        run: docker compose build --pull
+      - name: Start and verify the actual Whisper and Piper models
+        run: |
+          docker compose up -d --wait --wait-timeout 600
+          docker compose exec -T bridge python probe.py --voice
+          docker compose exec -T -e VOICE_TEST_MODELS=1 voice python -m unittest test_voice -v
+      - name: Check health and settings storage across restart
+        run: |
+          docker compose exec -T bridge python -c "import os; assert os.geteuid() and os.access('/data', os.W_OK)"
+          docker compose restart bridge
+          docker compose up -d --wait --wait-timeout 60
+          docker compose exec -T bridge python probe.py --health
+      - name: Review recent service output on failure
+        if: failure()
+        run: docker compose logs --tail=80 --no-color
+      - name: Stop temporary Compose stack
+        if: always()
+        run: docker compose down -v
+      - name: Scan VoxBridge for fixable HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: local/voxbridge:0.1.0
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan CPU voice worker
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: local/voxbridge-voice-de:0.1.0
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

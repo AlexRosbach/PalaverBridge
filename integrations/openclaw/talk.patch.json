@@ -1,0 +1,31 @@
+{
+  "talk": {
+    "realtime": {
+      "mode": "realtime",
+      "transport": "gateway-relay",
+      "brain": "none",
+      "consultRouting": "provider-direct",
+      "provider": "haru",
+      "providers": {
+        "haru": {
+          "protocol": "vllm-omni-duplex",
+          "model": "haru-4b",
+          "baseUrl": "ws://LLM-02:8891/v1/realtime",
+          "apiKey": "${HARU_BRIDGE_API_KEY}",
+          "turnDetection": "none",
+          "audio": {
+            "input": {
+              "encoding": "pcm16",
+              "sampleRateHz": 24000,
+              "primeSilenceSamples": 3200
+            },
+            "output": {
+              "encoding": "pcm16",
+              "sampleRateHz": 24000
+            }
+          }
+        }
+      }
+    }
+  }
+}

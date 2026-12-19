@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0913">
+<meta name="referrer" content="no-referrer">
+<title>Einstellungen · VoxBridge</title>
+<style>
+:root{color-scheme:dark;--text:#f6f4ff;--muted:#b4acc7;--lav:#c9aeff;--line:#ffffff1a;--mint:#8be2c8;--warn:#ffd595;--red:#ffaec1}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 42% 0%,#27194077,transparent 58%),#0b0913;color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif}
+header,main{max-width:1070px;margin:auto;padding:0 clamp(16px,4vw,36px)}
+header,.line,.logo,a,button,.bar{display:flex;align-items:center;gap:12px}
+header{height:81px}
+.logo{margin-right:auto;gap:10px;font-size:23px;font-weight:650;letter-spacing:-.9px}
+.logo svg{width:32px;height:32px;stroke:#bf9fff;stroke-width:2.6}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a,button,input{color:inherit;font:inherit}
+a,button{gap:7px;min-height:44px;text-decoration:none;font-size:14px;font-weight:530;cursor:pointer;justify-content:center}
+a{color:var(--lav)}
+a:hover{text-decoration:underline}
+button{border:none;background:none;border-radius:12px;padding:0 14px}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover{background-color:#ffffff12}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #d5bdff;outline-offset:3px}
+button.primary{color:#1b102d;background:linear-gradient(105deg,#dfcbff,#b897ff);font-weight:620;box-shadow:0 7px 30px #a876ff11}
+button.primary:hover{filter:brightness(1.09)}
+h1,h2,p{margin:0}
+h1,h2{line-height:1.22;letter-spacing:-.035em;font-weight:580}
+h1{font-size:clamp(28px,4.2vw,40px)}
+h2{font-size:26px}
+code,.mono{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+code{color:#d8c6ff}
+small,.hint{color:var(--muted);font-size:14px}
+label{font-weight:520;display:block;font-size:14px}
+input[type=text],input[type=password],input[type=number]{
+ appearance:none;display:block;width:100%;min-width:0;font:16px/1.4 system-ui,sans-serif;
+ background:#0f0d17;border:1px solid #ffffff24;border-radius:12px;padding:12px 14px;
+ margin:7px 0 0;color:var(--text);scroll-margin-block:86px}
+input::placeholder{color:#938ca9}
+input:disabled{opacity:.5}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--lav);margin:0;flex:none}
+#http,#error,#saved{padding:10px 14px;background:#ffc06412;border-radius:12px;color:var(--warn);font-size:14px;overflow-wrap:anywhere}
+#error{background:#ff48601a;color:var(--red)}
+#saved{background:#67e7d312;color:var(--mint)}
+#http{margin-bottom:20px}
+#login{width:100%;max-width:405px;margin:clamp(20px,12vh,140px) auto 0;display:grid;gap:17px;padding-bottom:24px}
+#login h1{font-size:33px}
+#login>p,#login h1{text-align:center}
+#login input{background:#181422}
+#login button{min-height:52px;font-size:16px}
+#login .badge{width:60px;height:60px;margin:auto;border:1px solid #bb97fa38;background:linear-gradient(150deg,#513c74,#251c39);border-radius:20px;display:grid;place-items:center;box-shadow:0 0 75px #8242e64a;color:#d9bdff}
+.badge svg{width:31px;height:31px}
+#panel{padding-top:18px}
+#summary{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin:14px 0 28px}
+#summary span{overflow-wrap:anywhere}
+#sections{display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(16px,4vw,44px);align-items:start}
+nav{display:grid;gap:4px;padding-top:3px}
+nav button{min-height:46px;color:var(--muted);gap:12px;justify-content:flex-start;text-align:left;padding:9px 13px}
+nav button[aria-pressed=true]{color:#e5d6ff;background:#382852;box-shadow:inset 0 0 0 1px #ccbaff20}
+nav button[aria-pressed=true]:hover{background:#443063}
+nav button.edited::after{content:"";width:7px;height:7px;background:var(--lav);border-radius:50%;margin-left:auto;flex:none}
+#fields{min-width:0;background:#191524bc;padding:clamp(16px,3vw,30px);border:1px solid #ffffff18;border-radius:23px}
+section>p{margin-top:10px}
+.field{margin-top:22px;min-width:0}
+.field label span{display:block;color:var(--muted);font-size:11.5px;font-weight:400;letter-spacing:.03em}
+.field small{display:block;font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+.field .remove{display:flex;gap:8px;align-items:center;padding-top:9px;cursor:pointer;font-size:13px;color:#d1c9df}
+.field .remove:has(input:checked){color:var(--red)}
+.field .warning{color:var(--warn)}
+.hint,.description{color:var(--muted)}
+.status{font-size:12px;color:#c2b9d1;border:1px solid #ffffff1a;padding:4px 11px;border-radius:40px;margin-left:auto}
+.status.yes{background:#80edd609;color:var(--mint);border-color:#80edd62a}
+#keyHint{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+#actions{position:sticky;bottom:0;padding:14px 0 max(env(safe-area-inset-bottom),16px);background:#0b0913ef;backdrop-filter:blur(16px);margin-top:19px;border-top:1px solid var(--line)}
+.bar{justify-content:flex-end;gap:8px}
+#count{margin-right:auto;font-size:14px;color:var(--muted)}
+#actions>p{margin-bottom:10px}
+#logout{color:var(--muted)}
+@media(max-width:735px){
+ header{height:68px;gap:15px}.logo{font-size:20px;gap:6px}.logo svg{width:27px}
+ #logout{padding:0}#logout span{display:none}
+ #sections{display:block}
+ nav{grid-template-columns:1fr 1fr;gap:4px;margin-bottom:16px}
+ nav button{gap:7px;font-size:13px;background:#ffffff06;padding:7px 8px;line-height:1.2}
+ nav button svg{width:17px}
+ #panel{padding-top:8px}
+ #summary{margin:8px 0 15px;gap:2px 12px}
+ h2{font-size:22px}.field{margin-top:17px}
+ #count{font-size:12px}
+ .bar button{font-size:13px;padding:0 10px}
+ .bar{gap:4px}
+ .line{flex-wrap:wrap}
+}
+@media(max-width:370px){nav button svg{display:none}header{gap:10px}.bar{flex-wrap:wrap}#count{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4m5-9v14m5-18v22m6-17v12m5-15v18m5-12v6"/></svg>VoxBridge</div>
+ <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Gespräch</a>
+ <button id="logout" type="button" aria-label="Abmelden" title="Abmelden" hidden><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5m5-13 5 5-5 5M9 12h11"/></svg><span>Abmelden</span></button>
+</header>
+<main>
+ <p id="http" hidden>HTTP überträgt deine Schlüssel im Klartext. Nutze möglichst HTTPS oder einen SSH-Tunnel mit localhost.</p>
+ <form id="login" autocomplete="off">
+  <div class="badge"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></div>
+  <h1>Einstellungen</h1>
+  <p class="hint">Verwalte Sprachdienste, Modelle und Agenten.</p>
+  <label for="key">Admin-Schlüssel
+   <input type="password" id="key" autocomplete="off" placeholder="ADMIN_API_KEY" required maxlength="8192" autocapitalize="off" spellcheck="false">
+  </label>
+  <button class="primary" id="enter">Anmelden <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  <p class="hint">Verwende den <code>ADMIN_API_KEY</code> aus der Datei <code>.env</code>. Der Schlüssel bleibt nur bis zum Abmelden oder Neuladen im Arbeitsspeicher der Seite.</p>
+ </form>
+ <form id="panel" autocomplete="off" novalidate hidden>
+  <h1>Einstellungen</h1>
+  <div id="summary"><span id="host"></span><span id="wyoming"></span><span id="modelCount"></span></div>
+  <div id="sections">
+   <nav id="nav" aria-label="Einstellungsbereich"></nav>
+   <div id="fields">
+    <div id="cards"></div>
+    <p class="hint" id="keyHint">Leere Schlüsselfelder behalten den gespeicherten Wert. Ändere Anmeldeschlüssel wie <code>UI_API_KEY</code> und <code>ADMIN_API_KEY</code> in der <code>.env</code>.</p>
+   </div>
+  </div>
+ </form>
+ <div id="actions" hidden>
+  <p id="error" role="alert" hidden></p>
+  <p id="saved" role="status" hidden></p>
+  <div id="buttons" class="bar" hidden>
+   <span id="count"></span>
+   <button id="reset" type="button">Verwerfen</button>
+   <button form="panel" id="save" class="primary" disabled>Speichern</button>
+  </div>
+ </div>
+</main>
+<noscript>Die Verwaltung benötigt JavaScript.</noscript>
+<script>
+'use strict'
+;(()=>{
+const $=id=>document.getElementById(id)
+const groups=[
+ ['Haru','haru-4b','M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+ 'Direkte Gespräche über speech.cpp. Haru antwortet selbst und führt keine Agentenaufträge aus.',[
+ ['HARU_WS_URL','WebSocket-Adresse','ws://127.0.0.1:8890/v1/dialogue','Leeren deaktiviert Haru. Der Dienst muss vom Gateway aus erreichbar sein.'],
+ ['HARU_MAX_SECONDS','Gesprächsdauer in Sekunden','600','Kürzere Gespräche senken den Speicherbedarf.',5,3600],
+ ['HARU_RMS','Lautstärkeschwelle für Harus Antworten','65','Ein niedrigerer Wert erkennt leisere Signale.',1,8000]
+ ]],
+ ['Sprachdienst','openwebui','M4 6h5m5 0h6M4 18h9m5 0h2M9 3v6h5V3Zm4 12v6h5v-6Z',
+ 'Das Compose-Profil „voice“ stellt lokale Spracherkennung und Sprachausgabe bereit. Beide lassen sich auch einzeln mit externen Diensten verbinden.',[
+ ['VOICE_URL','Lokale API-Basis-URL','http://127.0.0.1:8892/v1','Inklusive /v1. Diese Adresse gilt für alle Sprachfunktionen ohne eigene Basis-URL.'],
+ ['VOICE_TOKEN','Schlüssel des lokalen Sprachdienstes','secret','Muss mit VOICE_TOKEN im Sprachdienst übereinstimmen.'],
+ ['VAD_RMS','Sprachschwelle für Agentenanfragen','430','Höhere Werte unterdrücken mehr Hintergrundgeräusche. Zu hohe Werte können leise Wörter abschneiden.',20,12000]
+ ]],
+ ['Sprache zu Text','stt','M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0Zm-4 5v2a7 7 0 0 0 14 0v-2m-7 9v3',
+ 'Optionaler OpenAI-kompatibler Dienst für die Transkription. Wenn du eine URL angibst, erhält dieser Dienst die Sprachaufnahmen.',[
+ ['STT_BASE_URL','API-Basis-URL','https://stt.example.org/v1','Leer lassen für den lokalen Sprachdienst. Der Pfad /audio/transcriptions wird automatisch ergänzt.'],
+ ['STT_API_KEY','API-Schlüssel','secret','Nur falls der Anbieter einen Schlüssel verlangt.'],
+ ['STT_MODEL','Transkriptionsmodell','whisper-1','Modellkennung beim externen Dienst.']
+ ]],
+ ['Text zu Sprache','tts','M3 9h4l5-4v14l-5-4H3Zm13 0q3 3 0 6m3-9q6 6 0 12',
+ 'Optionaler OpenAI-kompatibler Dienst für die Sprachausgabe. Wenn du eine URL angibst, erhält dieser Dienst die Antworttexte.',[
+ ['TTS_BASE_URL','API-Basis-URL','https://tts.example.org/v1','Leer lassen für den lokalen Sprachdienst. Der Pfad /audio/speech wird automatisch ergänzt.'],
+ ['TTS_API_KEY','API-Schlüssel','secret','Nur falls der Anbieter einen Schlüssel verlangt.'],
+ ['TTS_MODEL','Sprachmodell','tts-1','Modellkennung beim externen Dienst.'],
+ ['TTS_VOICE','Stimme','alloy','Name oder Kennung der Stimme beim externen Dienst.']
+ ]],
+ ['Sprachmodell','llm','M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10',
+ 'Verbinde ein eigenes Modell über eine OpenAI-kompatible Chat-API, zum Beispiel Qwen über Strata. Die Kontextgröße bleibt am Modellserver eingestellt.',[
+ ['LLM_BASE_URL','API-Basis-URL','http://127.0.0.1:11434/v1','Mit /v1, ohne /chat/completions. Leeren deaktiviert das Ziel.'],
+ ['LLM_MODEL','Modellkennung','qwen4-35b-a3b-ud-q6_k_xl','Genauer Modellname aus der Modellliste des Servers. URL und Kennung aktivieren das Ziel.'],
+ ['LLM_API_KEY','API-Schlüssel','secret','Optional bei einem Server ohne Authentifizierung.']
+ ]],
+ ['Hermes','hermes','m3 6 18-3-7 18-3-8-8-7ZM11 13 21 3',
+ 'Anfragen gehen an den API-Server des Hermes-Agenten. Die Adresse der Weboberfläche ist dafür ungeeignet.',[
+ ['HERMES_BASE_URL','API-Basis-URL','http://hermes-01:8642/v1','Inklusive /v1. Leeren deaktiviert das Ziel.'],
+ ['HERMES_MODEL','Modellkennung','hermes-agent','Verwende die vom Hermes-API-Server angebotene Kennung.'],
+ ['HERMES_API_KEY','API-Schlüssel','secret','Der Schlüssel bestimmt, welchen Zugriff das Gateway erhält.']
+ ]],
+ ['OpenClaw','openclaw','M9 4a5 5 0 1 0-5 8l2 5 6 4 6-4 2-5a5 5 0 1 0-5-8l3 3-4 2v3h-4V9L6 7Zm3 8v9',
+ 'OpenClaw benötigt einen aktivierten Chat-Completions-Endpunkt. Der ausgewählte Agent arbeitet mit seinen eigenen Berechtigungen.',[
+ ['OPENCLAW_BASE_URL','API-Basis-URL','http://openclaw:18789/v1','Inklusive /v1. Leeren deaktiviert das Ziel.'],
+ ['OPENCLAW_MODEL','Agentenkennung','openclaw:main','Für den Hauptagenten üblicherweise openclaw:main.'],
+ ['OPENCLAW_API_KEY','Gateway-Token','secret','Verwende das Zugriffstoken deines OpenClaw-Gateways.']
+ ]],
+ ['Home Assistant','homeassistant','m3 11 9-8 9 8v9H3zm9 9v-6l-4-3m4 5 4-4',
+ 'Sende Sprachbefehle an den gewünschten Konversationsagenten. Dieser kann Aktionen mit den dort erteilten Rechten ausführen.',[
+ ['HA_URL','Home-Assistant-Adresse','http://homeassistant.local:8123','Nur die Basisadresse, ohne /v1 oder /api. Leeren deaktiviert das Ziel.'],
+ ['HA_TOKEN','Langzeit-Zugriffstoken','secret','Verwende ein eigenes Konto mit den benötigten Rechten.'],
+ ['HA_LANGUAGE','Sprache','de','Sprachcode, zum Beispiel de.'],
+ ['HA_AGENT_ID','Konversationsagent','conversation.home_assistant','Entitäts-ID des Konversationsagenten in Home Assistant.']
+ ]]
+]
+let token='',config=null,pending=null,active=0,dirty=0
+const fields=new Map(),panels=[],tabs=[],badges=[]
+const part=(tag,parent,value='',cls='')=>{
+ const element=document.createElement(tag)
+ if(value)element.textContent=value
+ if(cls)element.className=cls
+ parent.append(element)
+ return element
+}
+function select(i){
+ active=i
+ tabs.forEach((tab,j)=>{
+  tab.setAttribute('aria-pressed',String(j===i))
+  panels[j].hidden=j!==i
+ })
+}
+groups.forEach(([name,model,path,details,specs],i)=>{
+ const tab=part('button',$('nav'));tabs.push(tab)
+ tab.type='button'
+ tab.onclick=()=>select(i)
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),icon=document.createElementNS(ns,'path')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ icon.setAttribute('d',path);svg.append(icon);tab.append(svg)
+ part('span',tab,name)
+ const panel=part('section',$('cards'));panels.push(panel)
+ panel.id='section-'+i
+ tab.setAttribute('aria-controls',panel.id)
+ const line=part('div',panel,'','line')
+ part('h2',line,name)
+ badges.push(part('span',line,'','status'))
+ part('p',panel,details,'hint')
+ const address=specs[0][0]
+ for(const [key,title,placeholder,tip,min,max] of specs){
+  const secret=placeholder==='secret'
+  const box=part('div',panel,'','field')
+  const label=part('label',box,title)
+  label.htmlFor=key
+  part('span',label,key,'mono')
+  const input=part('input',box)
+  input.id=key
+  input.type=secret?'password':min?'number':'text'
+  input.autocomplete='off'
+  input.spellcheck=false
+  input.autocapitalize='none'
+  if(min){
+   input.min=min;input.max=max;input.required=true
+  }else input.maxLength=secret?8192:1024
+  if(!secret)input.placeholder=placeholder
+  if(key.endsWith('_URL'))input.inputMode='url'
+  if(key==='VOICE_URL')input.required=true
+  const hint=part('small',box,min?tip+' Bereich '+min+' bis '+max+'.':tip)
+  hint.id='hint-'+key
+  input.setAttribute('aria-describedby',hint.id)
+  let remove,warning
+  if(secret){
+   const line=part('label',box,'','remove')
+   remove=part('input',line);remove.type='checkbox'
+   part('span',line,'Gespeicherten Schlüssel löschen')
+   remove.onchange=()=>{
+    if(remove.checked)input.value=''
+    input.disabled=remove.checked
+    changes()
+   }
+   warning=part('small',box,'Neue Adresse gewählt. Gib den Schlüssel erneut ein oder markiere ihn zum Löschen.','warning')
+   warning.hidden=true
+  }
+  input.oninput=changes
+  fields.set(key,{input,secret,address,remove,warning,i})
+ }
+})
+$('http').hidden=window.isSecureContext
+function showMessage(error='',saved=''){
+ $('error').textContent=error
+ $('error').hidden=!error
+ $('saved').textContent=saved
+ $('saved').hidden=!saved
+ $('actions').hidden=!config&&!error
+}
+function diff(){
+ const changes={}
+ if(!config)return changes
+ for(const [key,{input,secret,remove}] of fields){
+  const s=input.value.trim()
+  if(secret ? s||remove.checked : s!==(config.values[key]||'')) changes[key]=s
+ }
+ return changes
+}
+function changes(){
+ const patch=diff(),keys=Object.keys(patch)
+ dirty=keys.length
+ for(const [key,f] of fields){
+  if(!f.secret)continue
+  const previous=config?.values[f.address]||''
+  const value=patch[f.address]
+  const moved=value!==undefined&&value.replace(/\/+$/,'')!==previous.replace(/\/+$/,'')
+  f.warning.hidden=!(moved&&config?.secrets.includes(key)&&!(key in patch))
+ }
+ tabs.forEach((tab,i)=>tab.classList.toggle('edited',keys.some(k=>fields.get(k).i===i)))
+ $('count').textContent=dirty?(dirty===1?'1 Änderung':dirty+' Änderungen'):'Keine Änderungen'
+ $('save').disabled=$('reset').disabled=!dirty||!!pending
+ showMessage()
+}
+function restore(){
+ for(const [key,{input,secret,remove}] of fields){
+  input.value=secret?'':(config?.values[key]||'')
+  input.disabled=false
+  if(secret){
+   const wasSet=config?.secrets.includes(key)
+   input.placeholder=wasSet?'Gespeichert · zum Ersetzen eingeben':'Kein Schlüssel gespeichert'
+   remove.checked=false
+   remove.parentElement.hidden=!wasSet
+  }
+ }
+ if(config){
+  $('host').textContent='Gateway · '+config.bind_ip+':'+config.port
+  $('wyoming').textContent='Wyoming · '+(config.wyoming||'Aus')
+  $('modelCount').textContent='Konfigurierte Ziele · '+config.models.length
+  groups.forEach(([,id],i)=>{
+   const speech=id==='stt'||id==='tts'
+   const enabled=speech?!!config.values[id.toUpperCase()+'_BASE_URL']:config.models.includes(id)
+   badges[i].textContent=speech?(enabled?'Extern':'Lokal'):(enabled?'Eingerichtet':'Inaktiv')
+   badges[i].classList.toggle('yes',enabled)
+  })
+ }
+ $('panel').hidden=$('logout').hidden=$('buttons').hidden=!config
+ $('login').hidden=!!config
+ $('key').value=''
+ select(active)
+ changes()
+}
+function lock(value){
+ $('enter').disabled=$('key').disabled=value
+ $('save').disabled=$('reset').disabled=value||!dirty
+ for(const f of fields.values()){
+  f.input.disabled=value||!!f.remove?.checked
+  if(f.secret)f.remove.disabled=value
+ }
+ $('save').textContent=value?'Speichert …':'Speichern'
+}
+function signout(){
+ pending?.abort()
+ pending=null
+ token=''
+ config=null
+ active=0
+ $('host').textContent=$('wyoming').textContent=$('modelCount').textContent=''
+ lock(false)
+ restore()
+}
+async function request(key,values){
+ if(pending)return
+ const c=pending=new AbortController()
+ const timer=setTimeout(()=>c.abort(),20000)
+ lock(true)
+ showMessage()
+ try{
+  const res=await fetch('/admin/settings',{method:values?'PUT':'GET',signal:c.signal,redirect:'error',
+   headers:{Authorization:'Bearer '+key,...(values?{'Content-Type':'application/json'}:{})},
+   body:values?JSON.stringify({values}):undefined,credentials:'omit',cache:'no-store'})
+  const result=await res.json().catch(()=>({}))
+  if(pending!==c)return
+  if(res.status===401||res.status===403){
+   signout()
+   showMessage('Zugriff abgelehnt. Bitte verwende den separaten ADMIN_API_KEY.')
+   return
+  }
+  if(!res.ok){
+   showMessage(result.error?.message||'Die Anfrage ist fehlgeschlagen (HTTP '+res.status+').')
+   return
+  }
+  if(!result.values||!Array.isArray(result.secrets)||!Array.isArray(result.models)){
+   showMessage('Ungültige Antwort vom Gateway. Bitte die Verbindung prüfen.')
+   return
+  }
+  token=key
+  config=result
+  restore()
+  if(values)showMessage('','Einstellungen gespeichert.')
+ }catch(err){
+  if(pending===c)showMessage(values?'Speichern nicht bestätigt. Bitte lade die Seite neu und prüfe die Werte.':'Verbindung fehlgeschlagen. Prüfe die Adresse und den Zugangsschlüssel.')
+ }finally{
+  clearTimeout(timer)
+  if(pending===c){pending=null;lock(false)}
+ }
+}
+$('login').onsubmit=e=>{
+ e.preventDefault()
+ const key=$('key').value.trim()
+ if(key)request(key)
+}
+$('panel').onsubmit=e=>{
+ e.preventDefault()
+ if(!config||pending||!dirty)return
+ for(const [key,f] of fields){
+  if(f.warning&&!f.warning.hidden){
+   select(f.i)
+   showMessage(groups[f.i][0]+' · '+f.warning.textContent)
+   f.input.focus()
+   return
+  }
+  const s=f.input.value.trim()
+  f.input.setCustomValidity('')
+  if(s&&key.endsWith('_URL')){
+   try{
+    const url=new URL(s)
+    const protocols=key==='HARU_WS_URL'?['ws:','wss:']:['http:','https:']
+    if(!protocols.includes(url.protocol)||!url.hostname||url.username||url.password||url.search||url.hash||/\s/.test(s)){
+     throw Error()
+    }
+    if(key==='HA_URL'&&/\/(?:api|v1)\/?$/.test(url.pathname))throw Error()
+   }catch{
+    f.input.setCustomValidity('Prüfe die Dienstadresse. '+$('hint-'+key).textContent)
+   }
+  }
+  if(!f.input.checkValidity()){
+   select(f.i)
+   f.input.reportValidity()
+   return
+  }
+ }
+ request(token,diff())
+}
+$('reset').onclick=()=>restore()
+$('logout').onclick=()=>{if(!dirty||confirm('Ungespeicherte Änderungen verwerfen und abmelden?'))signout()}
+window.addEventListener('beforeunload',event=>{
+ if(dirty){event.preventDefault();event.returnValue=true}
+})
+window.addEventListener('pagehide',signout)
+signout()
+})()
+</script>
+</body>
+</html>

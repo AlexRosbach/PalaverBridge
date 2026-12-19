@@ -1,0 +1,13 @@
+# Inaktives Entwicklungsbeispiel. Nur für eine vorhandene, isolierte MCP-Umgebung.
+mcp_servers:
+  haru:
+    command: /opt/voxbridge-mcp/venv/bin/python
+    args: ["-I", "-B", "/opt/voxbridge-mcp/haru_mcp.py"]
+    protocol: legacy
+    timeout: 75
+    connect_timeout: 20
+    supports_parallel_tool_calls: false
+    tools:
+      include: [ask_haru]
+      resources: false
+      prompts: false

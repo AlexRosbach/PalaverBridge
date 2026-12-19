@@ -1,0 +1,48 @@
+# Option für Home Assistant Voice PE. Die Assist-Pipeline liefert den erkannten Satz.
+# Die beiden !secret-Werte stehen in secrets.yaml. Der Platzhalter für die
+# Satelliten-Entität muss zum gewählten Sprachgerät passen.
+rest_command:
+  haru_frage_hermes:
+    url: !secret haru_ask_url
+    method: post
+    headers:
+      Authorization: !secret haru_hermes_auth
+    content_type: application/json
+    verify_ssl: true
+    timeout: 45
+    payload: >-
+      {{ {"target": "hermes", "text": frage | string | trim} | to_json }}
+
+automation:
+  - id: haru_hermes_assist
+    alias: Frag Hermes über Assist
+    mode: single
+    trace:
+      stored_traces: 0
+    triggers:
+      - trigger: conversation
+        command:
+          - "Frag Hermes {frage}"
+          - "Frage Hermes {frage}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.satellite_id | default('', true) == 'assist_satellite.bitte_ersetzen'
+             and trigger.slots is defined
+             and trigger.slots.frage is defined
+             and 0 < (trigger.slots.frage | string | trim | length) <= 500 }}
+    actions:
+      - action: rest_command.haru_frage_hermes
+        data:
+          frage: "{{ trigger.slots.frage | string | trim }}"
+        response_variable: ergebnis
+        continue_on_error: true
+      - set_conversation_response: >-
+          {% if ergebnis is defined and ergebnis is mapping
+                and ergebnis.get('status') == 200 and ergebnis.get('content') is mapping
+                and ergebnis['content'].get('answer') is string
+                and ergebnis['content']['answer'] | trim %}
+            {{ ergebnis['content']['answer'] | trim | truncate(800, true, '…', 0) }}
+          {% else %}
+            Ich habe keine Antwort von Hermes erhalten. Prüfe bei einem Auftrag den Status, bevor du ihn wiederholst.
+          {% endif %}

@@ -1,0 +1,48 @@
+# Eigenständiges Paket für die Voice PE. Die Bridge benötigt das Profil voice.
+# haru_dialogue_auth ist der Bearer für HARU_TARGET_KEY.
+# assist_satellite.bitte_ersetzen durch die Entität des Sprachgeräts ersetzen.
+rest_command:
+  haru_frage_haru:
+    url: !secret haru_ask_url
+    method: post
+    headers:
+      Authorization: !secret haru_dialogue_auth
+    content_type: application/json
+    verify_ssl: true
+    timeout: 65
+    payload: >-
+      {{ {"target": "haru", "text": frage | string | trim} | to_json }}
+
+automation:
+  - id: haru_dialogue_assist
+    alias: Frag Haru über Assist
+    mode: single
+    trace:
+      stored_traces: 0
+    triggers:
+      - trigger: conversation
+        command:
+          - "Frag Haru {frage}"
+          - "Frage Haru {frage}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.satellite_id | default('', true) == 'assist_satellite.bitte_ersetzen'
+             and trigger.slots is defined
+             and trigger.slots.frage is defined
+             and 0 < (trigger.slots.frage | string | trim | length) <= 400 }}
+    actions:
+      - action: rest_command.haru_frage_haru
+        data:
+          frage: "{{ trigger.slots.frage | string | trim }}"
+        response_variable: ergebnis
+        continue_on_error: true
+      - set_conversation_response: >-
+          {% if ergebnis is defined and ergebnis is mapping
+                and ergebnis.get('status') == 200 and ergebnis.get('content') is mapping
+                and ergebnis['content'].get('answer') is string
+                and ergebnis['content']['answer'] | trim %}
+            {{ ergebnis['content']['answer'] | trim | truncate(800, true, '…', 0) }}
+          {% else %}
+            Haru hat gerade keine Antwort geliefert. Versuche es später noch einmal.
+          {% endif %}

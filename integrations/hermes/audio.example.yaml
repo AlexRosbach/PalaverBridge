@@ -1,0 +1,24 @@
+# VoxBridge · Mit den vorhandenen Abschnitten des gewählten Hermes-Profils zusammenführen.
+# Beide URLs aus Sicht des Hermes-Servers anpassen. Den Audiokey in seiner .env setzen.
+voice:
+  voice_chat_mode: chained
+  streaming_stt: "off"
+  client_direct: false
+
+stt:
+  streaming: false
+  enabled: true
+  provider: openai
+  language: de
+  openai:
+    base_url: "http://LLM-02:8891/v1"
+    model: whisper-1
+    language: de
+
+tts:
+  provider: openai
+  openai:
+    base_url: "http://LLM-02:8891/v1"
+    model: piper
+    voice: thorsten
+    pcm_sample_rate: 24000

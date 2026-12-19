@@ -1,0 +1,18 @@
+{
+  "talk": {
+    "realtime": {
+      "mode": "realtime",
+      "transport": "gateway-relay",
+      "brain": "none",
+      "consultRouting": "provider-direct",
+      "provider": "openai",
+      "providers": {
+        "openai": {
+          "model": "haru-4b",
+          "baseUrl": "ws://LLM-02:8891/v1/realtime",
+          "apiKey": "${HARU_BRIDGE_API_KEY}"
+        }
+      }
+    }
+  }
+}

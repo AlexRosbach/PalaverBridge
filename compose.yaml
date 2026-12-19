@@ -1,0 +1,86 @@
+name: voxbridge
+services:
+  bridge:
+    build: .
+    image: local/voxbridge:0.1.0
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 96
+    mem_limit: 512m
+    volumes:
+      - bridge_state:/data
+    environment:
+      SETTINGS_PATH: /data/settings.json
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Bitte init.sh ausführen}
+      LLM_TARGET_KEY: ${LLM_TARGET_KEY:-}
+      HARU_TARGET_KEY: ${HARU_TARGET_KEY:-}
+      WYOMING_BIND_IP: ${WYOMING_BIND_IP:-}
+      WYOMING_CLIENT_IP: ${WYOMING_CLIENT_IP:-}
+      WYOMING_PORT: ${WYOMING_PORT:-10300}
+      WYOMING_DIALOGUE: ${WYOMING_DIALOGUE:-0}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      STT_BASE_URL: ${STT_BASE_URL:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-whisper-1}
+      TTS_BASE_URL: ${TTS_BASE_URL:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_MODEL: ${TTS_MODEL:-tts-1}
+      TTS_VOICE: ${TTS_VOICE:-alloy}
+      BIND_IP: ${BIND_IP:-127.0.0.1}
+      PORT: ${PORT:-8891}
+      BRIDGE_API_KEY: ${BRIDGE_API_KEY:?Bitte ./init.sh ausführen}
+      UI_API_KEY: ${UI_API_KEY:-}
+      AUDIO_API_KEY: ${AUDIO_API_KEY:-}
+      HERMES_TARGET_KEY: ${HERMES_TARGET_KEY:-}
+      OPENCLAW_TARGET_KEY: ${OPENCLAW_TARGET_KEY:-}
+      HA_TARGET_KEY: ${HA_TARGET_KEY:-}
+      HARU_WS_URL: ${HARU_WS_URL-ws://127.0.0.1:8890/v1/dialogue}
+      HARU_MAX_SECONDS: ${HARU_MAX_SECONDS:-600}
+      HARU_RMS: ${HARU_RMS:-65}
+      VAD_RMS: ${VAD_RMS:-430}
+      VOICE_URL: ${VOICE_URL:-http://127.0.0.1:8892/v1}
+      VOICE_TOKEN: ${VOICE_TOKEN:-}
+      HERMES_BASE_URL: ${HERMES_BASE_URL:-}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
+      HERMES_MODEL: ${HERMES_MODEL:-hermes-agent}
+      OPENCLAW_BASE_URL: ${OPENCLAW_BASE_URL:-}
+      OPENCLAW_API_KEY: ${OPENCLAW_API_KEY:-}
+      OPENCLAW_MODEL: ${OPENCLAW_MODEL:-openclaw:main}
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      HA_AGENT_ID: ${HA_AGENT_ID-conversation.home_assistant}
+      HA_LANGUAGE: ${HA_LANGUAGE:-de}
+  voice:
+    profiles: [voice]
+    build: ./voice
+    image: local/voxbridge-voice-de:0.1.0
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 160
+    mem_limit: 3g
+    cpus: 2.0
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+    volumes:
+      - speech_models:/models
+    environment:
+      VOICE_TOKEN: ${VOICE_TOKEN:-}
+      VOICE_THREADS: ${VOICE_THREADS:-2}
+volumes:
+  bridge_state:
+  speech_models:
+

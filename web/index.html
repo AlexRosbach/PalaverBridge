@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0913">
+<meta name="referrer" content="no-referrer">
+<title>VoxBridge · Sprachgespräche</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f4ff;--muted:#b3adc8;--accent:#bc9cff;--edge:#ffffff1a;--tile:#191624;--mint:#8be2c8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(ellipse at 50% 45%,#22153b88,transparent 65%),#0b0913}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;min-height:46px;background:transparent;transition:background .16s,opacity .16s,transform .15s}
+button:not(:disabled):hover{background-color:#ffffff12}
+button:not(:disabled):active{transform:scale(.97)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d5bdff;outline-offset:4px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,4vw,48px);font-weight:550;line-height:1.22;letter-spacing:-.04em}
+header{height:82px;margin:auto;padding:0 4vw;display:flex;align-items:center;gap:12px;max-width:1280px}
+.brand{font-size:24px;letter-spacing:-1.1px;font-weight:650;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand svg{height:32px;width:32px;stroke:#bf9fff;stroke-width:2.6}
+header .dot{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.dot:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #69e9c866}
+.icon{padding:0;width:46px;flex:none;color:var(--muted)}
+main{max-width:1000px;padding:0 clamp(16px,4vw,44px) max(env(safe-area-inset-bottom),36px);margin:0 auto;text-align:center}
+main.locked{padding-top:clamp(0px,8vh,95px)}
+#choices{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:850px;padding:5px;margin:12px auto 0;border-radius:22px;background:#15121ecc;border:1px solid var(--edge)}
+#choices button{color:var(--muted);font-size:15px;font-weight:500;line-height:1.2;border-radius:16px;padding:8px 6px}
+#choices [aria-pressed=true]{color:#e6d9ff;background:#392952;box-shadow:inset 0 0 0 1px #ccbaff26}
+#choices button[aria-pressed=true]:hover{background:#443063}
+#choices button:disabled[aria-pressed=true]{opacity:1}
+#stage{padding-top:clamp(26px,5vh,64px)}
+#state{min-height:24px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:12px;color:#c3b0eb;margin:7px auto 0}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted)}
+#wave{width:100%;height:clamp(165px,27vh,325px);display:block;pointer-events:none}
+.locked #wave{height:clamp(146px,23vh,270px)}
+#login{width:100%;max-width:390px;margin:4px auto 0;display:grid;gap:16px}
+#login h1{font-size:31px}
+.hint{font-size:14px;color:var(--muted)}
+#login label{font-size:14px;color:#d4cbeb;text-align:left;margin-bottom:-10px}
+.box{background:#16131f;min-height:54px;padding:4px 5px 4px 16px;display:flex;align-items:center;gap:10px;border:1px solid #ffffff25;border-radius:17px}
+.box:focus-within{border-color:var(--accent)}
+.box>svg{color:#aa9ebb}
+input{display:block;min-width:0;flex:1;background:none;padding:6px 0;border:0}
+.box input:focus-visible{outline:none}
+input::placeholder{color:#9e94b4}
+.main{border-radius:100px;min-height:58px;padding:0 26px;background:linear-gradient(110deg,#ddc8ff 0%,#b897ff 100%);box-shadow:0 8px 40px #9863ed1a;color:#1b102d;font-weight:640;letter-spacing:-.01em}
+.main:not(:disabled):hover{filter:brightness(1.09)}
+#login .main{border-radius:17px;min-height:53px}
+#actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#mute{width:58px;border:1px solid #ffffff28;background:#ffffff0b}
+#mute[aria-pressed=true]{background:#e5d8ff;color:#261a3a}
+#stop{background:#6d273d;background-image:none;color:#fff4f6;box-shadow:none}
+#stop:hover{background:#86314a}
+#description{margin:18px auto 0;max-width:510px}
+#note{margin:14px auto 0;max-width:510px;line-height:1.5;font-size:14px;color:#ffbfd1;overflow-wrap:anywhere}
+#thread{max-width:660px;margin:24px auto 0;text-align:left}
+#history{border-top:1px solid var(--edge);margin-top:20px}
+#history>div:first-child{display:flex;align-items:center;justify-content:space-between;margin:5px 0}
+h2{font-size:14px;font-weight:500;color:var(--muted)}
+#messages{max-height:clamp(138px,27vh,395px);overflow:auto;scrollbar-color:#77638f transparent;overscroll-behavior:contain}
+#messages p{margin:0 0 13px;overflow-wrap:anywhere;white-space:pre-wrap}
+#messages b{display:block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:2px}
+#messages .own b{color:var(--mint)}
+#send{background:#c9aeff;color:#19121f;border-radius:13px;width:43px;min-height:43px}
+@media(max-width:670px){
+ header{height:68px;gap:3px}header .dot{font-size:0;gap:0} header .icon{width:37px}.brand{font-size:21px}
+ #choices{grid-template-columns:1fr 1fr;margin-top:3px}
+ #choices button{font-size:14px;gap:7px}#choices svg{width:18px}
+ #wave{width:calc(100% + 28px);margin:0 -14px;height:clamp(155px,26svh,240px)}
+ #stage{padding-top:clamp(24px,4svh,40px)}
+ #description{max-width:350px}
+ .locked #wave{height:clamp(140px,24svh,226px)}
+ #thread{margin-top:22px}
+}
+@media(max-height:560px){
+ header{height:53px}#stage{padding-top:13px}#wave,.locked #wave{height:106px}
+ main.locked{padding-top:0}#description{margin-top:10px}#thread{margin-top:11px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4m5-9v14m5-18v22m6-17v12m5-15v18m5-12v6"/></svg>VoxBridge</div>
+ <a class="icon" style="display:inline-flex;align-items:center;justify-content:center;height:44px" href="/settings" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></a>
+ <span id="online" class="dot" hidden>Verbunden</span>
+ <button class="icon" id="refresh" title="Status aktualisieren" aria-label="Status aktualisieren" hidden><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 15 3M4 13a8 8 0 0 0 15 3"/></svg></button>
+ <button class="icon" id="logout" title="Abmelden" aria-label="Abmelden" hidden><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5m5-13 5 5-5 5M9 12h11"/></svg></button>
+</header>
+<main id="app" class="locked">
+ <div role="group" aria-label="Gesprächspartner wählen" id="choices" hidden>
+  <button data-target="haru"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Haru</button>
+  <button data-target="llm"><svg viewBox="0 0 24 24"><path d="M4 3h16v13H9l-5 5ZM8 8h8m-8 4h5"/></svg>LLM</button>
+  <button data-target="hermes"><svg viewBox="0 0 24 24"><path d="m3 6 18-3-7 18-3-8-8-7ZM11 13 21 3"/></svg>Hermes</button>
+  <button data-target="openclaw"><svg viewBox="0 0 24 24"><path d="M9 4a5 5 0 1 0-5 8l2 5 6 4 6-4 2-5a5 5 0 1 0-5-8l3 3-4 2v3h-4V9L6 7Zm3 8v9"/></svg>OpenClaw</button>
+  <button data-target="homeassistant"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H3zm9 9v-6l-4-3m4 5 4-4"/></svg>Home Assistant</button>
+ </div>
+ <div id="stage" hidden>
+  <h1 id="title">Haru</h1>
+  <div id="state"><span id="label" role="status">Bereit</span><span id="clock" hidden>00:00</span></div>
+ </div>
+ <canvas id="wave" aria-hidden="true"></canvas>
+ <form id="login" autocomplete="off">
+  <h1>Sprachgespräche</h1>
+  <p class="hint">Melde dich bei VoxBridge an.</p>
+  <label for="key">Zugangsschlüssel</label>
+  <div class="box">
+   <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8m-4 4 3 3m-1-5 3 3"/></svg>
+   <input required id="key" type="password" placeholder="UI_API_KEY" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="1024">
+   <button id="show" type="button" class="icon" aria-label="Schlüssel anzeigen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+  <button id="connect" class="main">Verbinden <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  <p class="hint">Der Schlüssel bleibt nur bis zum Abmelden oder Neuladen im Arbeitsspeicher.</p>
+ </form>
+ <div id="controls" hidden>
+  <div id="actions">
+   <button class="main" id="start"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg>Gespräch starten</button>
+   <button class="main" id="mute" aria-label="Mikrofon stummschalten" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/><path id="slash" d="M3 3 21 21" stroke-width="2.5" style="display:none"/></svg></button>
+   <button class="main" id="stop" hidden><svg viewBox="0 0 24 24"><path d="M2 12q10-8 20 0v4h-5l-1-4q-4-2-8 0l-1 4H2Z"/></svg>Beenden</button>
+  </div>
+  <p id="description" class="hint"></p>
+ </div>
+ <p id="note" role="alert" hidden></p>
+ <div id="thread" hidden>
+  <form id="ask" class="box" autocomplete="off" hidden>
+   <input id="question" aria-label="Textnachricht" placeholder="Nachricht eingeben" required maxlength="2000" autocomplete="off">
+   <button id="send" class="icon" aria-label="Nachricht senden"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+  </form>
+  <section id="history" hidden>
+   <div><h2>Gesprächsverlauf</h2><button class="icon" id="clear" title="Anzeige leeren" aria-label="Anzeige leeren"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg></button></div>
+   <div id="messages" role="log" aria-live="polite"></div>
+  </section>
+ </div>
+</main>
+<noscript>Für Sprachgespräche ist JavaScript erforderlich.</noscript>
+<script id="processor" type="text/plain">
+/* Der Browser kann 44,1 oder 48 kHz liefern. Im Netzwerk sind es immer 24 kHz. */
+class HaruDuplex extends AudioWorkletProcessor {
+ constructor() {
+  super()
+  this.capture = false
+  this.muted = false
+  this.packet = new DataView(new ArrayBuffer(1920))
+  this.index = 0
+  this.inputPhase = 0
+  this.last = 0
+  this.tick = 0
+  this.reset()
+  this.port.onmessage = ({data}) => {
+   if (data.type === 'start') this.capture = true
+   if (data.type === 'mute') {
+    this.muted = data.value
+    if (this.muted) { this.index = 0; this.last = 0 }
+   }
+   if (data.type === 'reset') this.reset()
+   if (data.type === 'done') this.draining = true
+   if (data.type === 'audio' && data.pcm.length) {
+    this.queue.push(data.pcm)
+    this.draining = false
+    this.available += data.pcm.length
+    if (this.available > 24000*240) this.port.postMessage({type:'overrun'})
+   }
+  }
+ }
+ reset() {
+  this.queue = []
+  this.offset = this.available = this.outputPhase = 0
+  this.draining = this.playing = false
+ }
+ process(inputs, outputs) {
+  const x = inputs[0]?.[0], y = outputs[0][0]
+  if (!this.playing && (this.available >= 1920 || this.draining)) this.playing = true
+  let peak = 0
+  for (let i=0; i<y.length; i++) {
+   if (this.capture) {
+    const v = this.muted ? 0 : (x?.[i] || 0)
+    peak = Math.max(peak,Math.abs(v))
+    this.inputPhase += 24000
+    while (this.inputPhase >= sampleRate) {
+     this.inputPhase -= sampleRate
+     const value = v + (this.last - v) * this.inputPhase / 24000
+     this.packet.setInt16(this.index*2, Math.max(-32768, Math.min(32767,Math.round(value*32768))), true)
+     if (++this.index === 960) {
+      this.port.postMessage({type:'input',buf:this.packet.buffer}, [this.packet.buffer])
+      this.packet = new DataView(new ArrayBuffer(1920))
+      this.index = 0
+     }
+    }
+    this.last = v
+   }
+   if (this.playing && this.available) {
+    const current = this.queue[0], a = current[this.offset]
+    const b = current[this.offset+1] ?? this.queue[1]?.[0] ?? a
+    y[i] = a + (b-a)*this.outputPhase/sampleRate
+    peak = Math.max(peak,Math.abs(y[i]))
+    this.outputPhase += 24000
+    while (this.outputPhase >= sampleRate && this.available) {
+     this.outputPhase -= sampleRate
+     if (++this.offset === this.queue[0].length) { this.queue.shift(); this.offset=0 }
+     if (!--this.available) { this.playing=false; this.outputPhase=0 }
+    }
+   }
+  }
+  if (++this.tick%12===0) this.port.postMessage({type:'level',peak,playing:this.playing && !!this.available})
+  return true
+ }
+}
+registerProcessor('haru-duplex',HaruDuplex)
+</script>
+<script>
+'use strict'
+;(()=>{
+const $ = id => document.getElementById(id)
+const choices = Array.from($('choices').querySelectorAll('button'))
+const names = Object.fromEntries(choices.map(b=>[b.dataset.target,b.textContent.trim()]))
+const secure = window.isSecureContext
+const hasMic = secure && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.AudioContext
+let token='', status=null, target='haru', run=null, controller=null, asking=false, strength=0
+let notice = message => { $('note').textContent=message || ''; $('note').hidden=!message }
+function resetHistory(){
+ $('messages').replaceChildren()
+ $('history').hidden=true
+ if(run) run.replies.clear()
+}
+function message(own,text) {
+ const p=document.createElement('p'), b=document.createElement('b'), content=document.createElement('span')
+ b.textContent = own ? 'Du' : names[target]
+ content.textContent = text
+ p.append(b,content)
+ if(own) p.className='own'
+ const log=$('messages')
+ log.append(p)
+ if(log.childElementCount>100) log.firstElementChild.remove()
+ $('history').hidden=false
+ log.scrollTop=log.scrollHeight
+ return content
+}
+function drawUI(){
+ const active=!!status, busy=!!(run || controller), chat=target!=='haru'
+ const ready=!!status && (chat ? status.targets?.[target] : status.haru)
+ const occupied=!chat && status?.busy && !run
+ const canTalk=ready && !occupied && (!chat || status.voice) && hasMic
+ $('app').classList.toggle('locked', !active)
+ $('login').hidden=active
+ for(const id of ['online','refresh','logout','choices','stage','controls','thread']) $(id).hidden=!active
+ $('refresh').disabled=busy
+ $('connect').disabled=busy
+ $('key').disabled=busy
+ if(!active) return
+ for(const b of choices){
+  const id=b.dataset.target
+  const up=id==='haru'?status.haru:status.targets?.[id]
+  b.disabled=!!(busy||!up)
+  b.setAttribute('aria-pressed',String(id===target))
+  b.title=up?names[id]:names[id]+' ist nicht verfügbar'
+ }
+ $('title').textContent=names[target]
+ $('label').textContent=run ? (!run.ready?'Verbindung wird aufgebaut …':run.muted?'Mikrofon aus':run.playing?'Spricht':run.waiting?'Antwort wird vorbereitet …':'Hört zu')
+  : asking?'Antwort wird vorbereitet …':!ready?'Nicht verfügbar':occupied?'Haru ist gerade belegt':!canTalk?(chat?'Nur Text':'Mikrofon nicht verfügbar'):'Bereit'
+ $('clock').hidden=!run?.ready
+ $('start').hidden=!!run
+ $('start').disabled=busy||!canTalk
+ $('stop').hidden=!run
+ $('mute').hidden=!run?.ready
+ $('mute').setAttribute('aria-pressed',String(!!run?.muted))
+ $('mute').setAttribute('aria-label',run?.muted?'Mikrofon einschalten':'Mikrofon stummschalten')
+ $('mute').title=$('mute').getAttribute('aria-label')
+ $('slash').style.display=run?.muted?'':'none'
+ $('ask').hidden=!chat || !!run
+ $('question').placeholder='Nachricht an '+names[target]
+ $('question').disabled=$('send').disabled=!ready||busy
+ $('description').textContent=!ready?'Dienst prüfen und oben den Status aktualisieren.':
+  occupied?'Warte, bis das andere Gespräch endet, und aktualisiere den Status oben.':
+  !secure?'Für das Mikrofon brauchst du HTTPS oder localhost.':
+  !hasMic?'Für Sprachgespräche brauchst du einen Browser mit AudioWorklet und Mikrofonzugriff.':
+  chat&&!status.voice?'Die Sprachein- oder -ausgabe ist noch nicht eingerichtet.':
+  chat?'Deine Anfragen gehen direkt an '+names[target]+'. Dort freigegebene Aktionen können ausgeführt werden.':
+  'Haru antwortet selbst. Für Aufgaben wählst du oben einen Dienst aus.'
+}
+async function request(path,key,data){
+ const c=controller=new AbortController()
+ const timer=setTimeout(()=>c.abort(),data?125000:18000)
+ drawUI()
+ try {
+  const r=await fetch(path,{method:data?'POST':'GET',signal:c.signal,redirect:'error',cache:'no-store',
+   credentials:'omit',headers:{Authorization:'Bearer '+key,...(data?{'Content-Type':'application/json'}:{})},
+   body:data?JSON.stringify(data):undefined})
+  const result=await r.json().catch(()=>({}))
+  if(controller!==c) return null
+  if(!r.ok) {
+   if(r.status===401 || r.status===403) {logout(); notice('Zugangsschlüssel abgelehnt. Bitte prüfe den UI_API_KEY.')}
+   else notice(result.error?.message || 'Anfrage fehlgeschlagen (HTTP '+r.status+').')
+   return null
+  }
+  return result
+ } catch(e) {
+  if(controller===c) notice(e.name==='AbortError'?'Zeitüberschreitung. Prüfe den Status, bevor du den Auftrag erneut sendest.':'Die Voice Bridge ist nicht erreichbar.')
+  return null
+ } finally {
+  clearTimeout(timer)
+  if(controller===c) {controller=null;drawUI()}
+ }
+}
+async function login(key){
+ if(controller||run||!key) return
+ notice()
+ const result=await request('/api/status',key)
+ if(!result) return
+ if(typeof result.haru!=='boolean'||!result.targets) return notice('Der Server liefert keinen gültigen Bridge-Status.')
+ token=key
+ status=result
+ if(!run && target==='haru' && !status.haru && status.targets?.llm) target='llm'
+ $('key').value=''
+ $('key').type='password'
+ $('show').setAttribute('aria-pressed','false')
+ drawUI()
+}
+function logout(){
+ token=''
+ status=null
+ controller?.abort()
+ controller=null
+ asking=false
+ target='haru'
+ $('key').value=$('question').value=''
+ $('key').type='password'
+ $('show').setAttribute('aria-pressed','false')
+ end()
+ resetHistory()
+ drawUI()
+}
+$('login').onsubmit=e=>{e.preventDefault();login($('key').value.trim())}
+$('show').onclick=()=>{
+ const visible=$('key').type==='password'
+ $('key').type=visible?'text':'password'
+ $('show').setAttribute('aria-pressed',String(visible))
+ $('show').setAttribute('aria-label',visible?'Schlüssel verbergen':'Schlüssel anzeigen')
+}
+$('logout').onclick=logout
+$('refresh').onclick=()=>login(token)
+$('clear').onclick=resetHistory
+window.addEventListener('pagehide',logout)
+for(const b of choices) b.onclick=()=>{
+ if(run||controller||b.disabled||target===b.dataset.target) return
+ target=b.dataset.target
+ $('question').value=''
+ resetHistory()
+ notice()
+ drawUI()
+}
+$('ask').onsubmit=async e=>{
+ e.preventDefault()
+ const text=$('question').value.trim()
+ if(!text||run||controller||target==='haru'||!status?.targets?.[target]) return
+ $('question').value=''
+ notice()
+ message(true,text)
+ asking=true
+ const result=await request('/api/ask',token,{target,text})
+ asking=false
+ if(result && token) {
+  if(typeof result.answer==='string') message(false,result.answer)
+  else notice('Der Dienst hat keine Textantwort geliefert.')
+ }
+ drawUI()
+}
+function end(reason=''){
+ const previous=run
+ run=null
+ if(previous){
+  clearInterval(previous.clock)
+  clearTimeout(previous.timeout)
+  previous.stream?.getTracks().forEach(t=>t.stop())
+  previous.source?.disconnect()
+  previous.node?.disconnect()
+  previous.node?.port.close()
+  previous.ws?.close()
+  previous.ctx?.close().catch(()=>{})
+ }
+ notice(reason)
+ drawUI()
+}
+function handleServer(call,event) {
+ const type=event.type
+ if(type==='error') return end(event.error?.message||'Die Voice Bridge hat das Gespräch beendet.')
+ if(type==='session.created'&&!call.configured){
+  call.configured=true
+  call.ws.send(JSON.stringify({type:'session.update',session:{audio:{input:{format:{type:'audio/pcm',rate:24000}}}}}))
+ }else if(type==='session.updated' && call.configured && !call.ready){
+  clearTimeout(call.timeout)
+  call.ready=true
+  call.node.port.postMessage({type:'start'})
+  const start=Date.now()
+  $('clock').textContent='00:00'
+  call.clock=setInterval(()=>{
+   const t=Math.floor((Date.now()-start)/1000)
+   $('clock').textContent=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
+  },1000)
+  drawUI()
+ }else if(type==='response.output_audio.delta'){
+  call.waiting=false
+  const bytes=atob(event.delta)
+  if(bytes.length%2) throw Error()
+  const pcm=new Float32Array(bytes.length/2)
+  for(let i=0;i<pcm.length;i++) {
+   const n=bytes.charCodeAt(2*i) + 256*bytes.charCodeAt(2*i+1)
+   pcm[i]=(n<32768?n:n-65536)/32768
+  }
+  call.node.port.postMessage({type:'audio',pcm},[pcm.buffer])
+ }else if(type==='conversation.item.input_audio_transcription.failed'){
+  call.waiting=false
+  notice(event.error?.message||'Die Aufnahme konnte nicht transkribiert werden.')
+  drawUI()
+ }else if(type==='conversation.item.input_audio_transcription.completed'){
+  if(event.transcript?.trim()){notice();message(true,event.transcript.trim());call.waiting=true;drawUI()}
+ }else if(type==='response.output_audio_transcript.delta'||type==='response.output_audio_transcript.done'){
+  const id=event.item_id||event.response_id||'current'
+  const value=event.delta||event.transcript
+  if(!value) return
+  let span=call.replies.get(id)
+  if(!span){span=message(false,'');call.replies.set(id,span)}
+  if(type.endsWith('.done')) span.textContent=value
+  else span.textContent+=value
+  $('messages').scrollTop=$('messages').scrollHeight
+ }else if(type==='response.done'){
+  call.waiting=false
+  const failed=event.response?.status==='failed'
+  call.node.port.postMessage({type:event.response?.status==='cancelled'?'reset':'done'})
+  call.replies.clear()
+  if(failed) notice('Die Sprachantwort konnte nicht abgeschlossen werden.')
+  drawUI()
+ }
+}
+async function start(){
+ if(run||controller||!token||$('start').disabled) return
+ const call=run={ready:false,muted:false,playing:false,replies:new Map()}
+ const fail=reason=>{if(run===call) end(reason)}
+ notice()
+ drawUI()
+ try {
+  call.ctx=new AudioContext({latencyHint:'interactive'})
+  await call.ctx.resume()
+  if(run!==call)return
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:false}})
+  if(run!==call){stream.getTracks().forEach(t=>t.stop());return}
+  call.stream=stream
+  stream.getAudioTracks()[0].onended=()=>fail('Der Mikrofonzugriff wurde beendet.')
+  const url=URL.createObjectURL(new Blob([$('processor').textContent],{type:'text/javascript'}))
+  try{await call.ctx.audioWorklet.addModule(url)} finally{URL.revokeObjectURL(url)}
+  if(run!==call) return
+  call.node=new AudioWorkletNode(call.ctx,'haru-duplex',{outputChannelCount:[1]})
+  call.node.onprocessorerror=()=>fail('Die Audioverarbeitung wurde unterbrochen.')
+  call.source=call.ctx.createMediaStreamSource(stream)
+  call.source.connect(call.node)
+  call.node.connect(call.ctx.destination)
+  const address=new URL('/v1/realtime',location.href)
+  address.protocol=location.protocol==='https:'?'wss:':'ws:'
+  address.searchParams.set('model',target==='haru'?'haru-4b':target)
+  const ws=call.ws=new WebSocket(address)
+  call.timeout=setTimeout(()=>fail('Die Voice Bridge antwortet nicht.'),40000)
+  ws.onopen=()=>{if(run===call)ws.send(JSON.stringify({type:'bridge.auth',key:token}))}
+  ws.onclose=()=>fail('Verbindung beendet. Du kannst ein neues Gespräch starten.')
+  ws.onerror=()=>fail('WebSocket-Verbindung fehlgeschlagen. Prüfe den Reverse Proxy.')
+  ws.onmessage=e=>{
+   if(run!==call)return
+   try{handleServer(call,JSON.parse(e.data))}catch{fail('Ungültige Audioantwort der Voice Bridge.')}
+  }
+  call.node.port.onmessage=({data})=>{
+   if(run!==call||!call.ready) return
+   if(data.type==='level'){
+    strength=Math.max(strength,Math.min(1,data.peak*3.5))
+    if(call.playing!==data.playing){call.playing=data.playing;drawUI()}
+   }else if(data.type==='overrun') fail('Der Audiopuffer ist voll.')
+   else if(data.type==='input'&&ws.readyState===1){
+    if(ws.bufferedAmount>128000) return fail('Die Verbindung ist zu langsam für Live-Audio.')
+    const bytes=new Uint8Array(data.buf)
+    if(call.muted) bytes.fill(0)
+    ws.send(JSON.stringify({type:'input_audio_buffer.append',audio:btoa(String.fromCharCode(...bytes))}))
+   }
+  }
+ }catch(e){
+  fail(e.name==='NotAllowedError'?'Bitte erlaube den Mikrofonzugriff im Browser.':e.name==='NotFoundError'?'Kein Mikrofon gefunden.':'Die Audioverbindung konnte nicht gestartet werden.')
+ }
+}
+$('start').onclick=start
+$('stop').onclick=()=>end()
+$('mute').onclick=()=>{
+ if(!run?.ready)return
+ run.muted=!run.muted
+ run.stream.getAudioTracks().forEach(t=>t.enabled=!run.muted)
+ run.node.port.postMessage({type:'mute',value:run.muted})
+ if(run.muted && target!=='haru' && run.ws.readyState===1){
+  run.ws.send(JSON.stringify({type:'input_audio_buffer.clear'}))
+ }
+ drawUI()
+}
+
+
+/* Ein gefächertes Linienband folgt der Lautstärke auf beiden Kanälen. */
+const canvas=$('wave'), paint=canvas.getContext('2d')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let last=-1000
+function animate(now) {
+ requestAnimationFrame(animate)
+ if(document.hidden||now-last<(run?32:48)) return
+ if(reduced.matches && last>=0) return
+ last=now
+ const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(devicePixelRatio||1,2)
+ if(w<1||h<1) return
+ if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+ }
+ paint.setTransform(scale,0,0,scale,0,0)
+ paint.clearRect(0,0,w,h)
+ const t=reduced.matches?0:now/1700
+ const gradient=paint.createLinearGradient(0,0,w,0)
+ const colors=['#7567ff00','#6551e8','#ae69fa','#d9b6ff','#9281ff','#eb96ea','#9450dc00']
+ colors.forEach((v,i)=>gradient.addColorStop(i/6,v))
+ paint.strokeStyle=gradient
+ const amp=0.76 + 0.35*strength
+ paint.globalCompositeOperation='lighter'
+ for(let k=0;k<57;k++){
+  const p=k/56
+  paint.lineWidth=k===0||k===56?1.5:0.9
+  paint.globalAlpha=(k===0||k===56) ? .74 : .127+.065*Math.cos(p*13)
+  paint.beginPath()
+  const n=Math.max(128,Math.ceil(w/4))
+  for(let i=0;i<=n;i++){
+   const x=i/n,u=x*2-1
+   const phase=u*7.9+Math.sin(t)*.85+p*2.35
+   const env=(1-u*u)*(.65+.35*Math.cos(5*u+p-.55))
+   const ribbon=.21*Math.sin(phase)+.1*Math.sin(phase*1.52-t*.8)+.31*(p-.5)*Math.cos(6*u-.5+t*.5)
+   const y=h*(.5+amp*env*ribbon+u*.026)
+   paint.lineTo(x*w,y)
+  }
+  paint.stroke()
+ }
+ strength*=.81
+}
+window.addEventListener('resize',()=>{last=-1000})
+requestAnimationFrame(animate)
+if(!secure)notice("HTTP überträgt den Schlüssel unverschlüsselt. Nutze HTTPS oder einen SSH-Tunnel mit localhost.")
+drawUI()
+})()
+</script>
+</body>
+</html>
