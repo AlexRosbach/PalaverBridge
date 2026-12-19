@@ -1,0 +1,38 @@
+name: Haru guide check (temporary)
+on:
+  push:
+    branches: [haru-guide-check]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Extract the commands from the guide
+        run: |
+          python3 - <<'PY'
+          import re, os
+          t = open("docs/haru.md").read()
+          blocks = re.findall(r"^```bash\n(.*?)^```", t, re.M | re.S)
+          for i, b in enumerate(blocks[:3], 1):
+              b = b.replace("journalctl -u haru -f\n", "").replace("vulkaninfo --summary\n", "vulkaninfo --summary || true\n")
+              open(f"{os.environ['RUNNER_TEMP']}/{i}.sh", "w").write("set -eux\n" + b)
+          PY
+      - run: bash "$RUNNER_TEMP/1.sh" 2>&1 | tail -30
+      - run: bash "$RUNNER_TEMP/2.sh"
+      - run: |
+          bash "$RUNNER_TEMP/3.sh"
+          cat /etc/systemd/system/haru.service
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:8890/v1/models && break; sleep 5; done
+          systemctl status haru --no-pager
+      - run: |
+          sh init.sh
+          docker compose up -d --build --wait --wait-timeout 300
+          docker compose exec -T bridge python probe.py
+          docker compose exec -T bridge python probe.py --haru
+      - if: always()
+        run: journalctl -u haru --no-pager | tail -60; free -g; docker compose logs bridge | tail -20
