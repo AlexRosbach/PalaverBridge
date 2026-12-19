@@ -1,6 +1,7 @@
 """PalaverBridge: optional isolated stdio tool for one Haru question."""
 import asyncio
 import json
+import os
 from pathlib import Path
 from typing import Annotated
 from urllib.error import HTTPError, URLError
@@ -11,8 +12,9 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-# Set by the operator at installation, never an argument to the tool.
-ENDPOINT = "http://127.0.0.1:8891/api/ask"
+# Set by the operator at installation, never arguments to the tool.
+ENDPOINT = os.environ.get("PALAVERBRIDGE_URL", "http://127.0.0.1:8891").rstrip("/") + "/api/ask"
+TOKEN = os.environ.get("PALAVERBRIDGE_TOKEN", "")
 KEY = Path(__file__).resolve().with_name("haru.key")
 MCP = FastMCP("PalaverBridge", log_level="ERROR")
 
@@ -24,7 +26,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def request_haru(question):
     try:
-        key = KEY.read_text(encoding="ascii").strip()
+        key = TOKEN or KEY.read_text(encoding="ascii").strip()
         if not (24 <= len(key) <= 1024 and key.isprintable() and " " not in key):
             raise ValueError
     except (OSError, ValueError):

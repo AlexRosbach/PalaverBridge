@@ -25,6 +25,7 @@ SVC = web.AppKey("services", Services)
 SOCKETS = web.AppKey("sockets", set)
 AUTH = web.AppKey("auth", Auth)
 TOKENS = web.AppKey("tokens", Tokens)
+TOKEN_ID = web.ResponseKey("token", str)
 MODELS = (DIRECT, DELEGATE, *TARGETS)
 MAX_CALLS = 12
 SESSION_SCOPES = frozenset(SCOPE["UI_API_KEY"] | SCOPE["ADMIN_API_KEY"])
@@ -201,7 +202,7 @@ async def delete_token(req):
     identifier = req.match_info["id"]
     req.app[TOKENS].delete(identifier)
     # A revoked token must not keep an open call.
-    await asyncio.gather(*(ws.close(code=1008) for ws in list(req.app[SOCKETS]) if ws.get("token") == identifier),
+    await asyncio.gather(*(ws.close(code=1008) for ws in list(req.app[SOCKETS]) if ws.get(TOKEN_ID) == identifier),
                          return_exceptions=True)
     return web.json_response({"deleted": True})
 
@@ -297,7 +298,7 @@ async def realtime(req):
     key = bearer(req)
     item = req.app[TOKENS].find(key) if key.startswith(PREFIX) else None
     if item:
-        ws["token"] = item["id"]
+        ws[TOKEN_ID] = item["id"]
     pool.add(ws)
     try:
         log.info("Anruf gestartet (%s)", model)

@@ -238,8 +238,8 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await r.json())["error"]["message"], text)
         sock = await self.client.ws_connect("/v1/realtime?lang=en", headers=auth())
         await sock.receive_json(timeout=3)
-        await sock.send_json({"type": "invalid"})
-        self.assertEqual((await sock.receive_json(timeout=3))["error"]["message"], "Expected session.update")
+        await sock.send_str("no JSON")
+        self.assertEqual((await sock.receive_json(timeout=3))["error"]["message"], "Invalid JSON event")
         await sock.close()
 
     async def test_browser_needs_a_session(self):

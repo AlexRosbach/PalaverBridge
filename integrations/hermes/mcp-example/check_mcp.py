@@ -35,12 +35,11 @@ class Bridge(BaseHTTPRequestHandler):
 async def main():
     with tempfile.TemporaryDirectory() as temp, ThreadingHTTPServer(("127.0.0.1", 0), Bridge) as srv:
         script = Path(temp, "haru_mcp.py")
-        src = Path(__file__).with_name(script.name).read_text(encoding="utf-8")
-        script.write_text(src.replace("127.0.0.1:8891", f"127.0.0.1:{srv.server_port}"),
-                          encoding="utf-8")
+        script.write_bytes(Path(__file__).with_name(script.name).read_bytes())
         script.with_name("haru.key").write_text(SECRET, encoding="ascii")
         threading.Thread(target=srv.serve_forever, daemon=True).start()
-        params = StdioServerParameters(command=sys.executable, args=["-I", "-B", str(script)])
+        params = StdioServerParameters(command=sys.executable, args=["-I", "-B", str(script)],
+                                       env={"PALAVERBRIDGE_URL": f"http://127.0.0.1:{srv.server_port}"})
         async with stdio_client(params) as io, ClientSession(*io) as client:
             await client.initialize()
             tools = (await client.list_tools()).tools
