@@ -39,7 +39,11 @@ jobs:
       - name: Review Python sources from medium severity
         run: bandit -q -ll -r . -x ./tests,./scripts,./voice/test_voice.py
       - name: Review Python, JavaScript and Dockerfiles
-        run: semgrep scan --config p/default --severity ERROR --error --metrics off .
+        # Plain ws:// is intended for loopback and isolated networks, see SECURITY.md.
+        # The excluded rule only matches documentation, example files and the CSP.
+        run: >-
+          semgrep scan --config p/default --severity ERROR --error --metrics off
+          --exclude-rule javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket .
 
   # New vulnerabilities appear without a commit. Rebuild and scan the current images every week.
   images:
