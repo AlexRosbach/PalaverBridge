@@ -1,0 +1,26 @@
+name: Medium model check (temporary)
+on:
+  push:
+    branches: [whisper-medium-check]
+permissions:
+  contents: read
+jobs:
+  medium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sh init.sh --voice
+          sed -i 's/^VOICE_MODEL=.*/VOICE_MODEL=medium/; s/^VOICE_MEMORY=.*/VOICE_MEMORY=5g/' .env
+          docker compose up -d --build --wait --wait-timeout 900
+          docker compose exec -T bridge python probe.py --voice
+          docker compose exec -T -e VOICE_TEST_MODELS=1 voice python -m unittest test_voice.ModelTest -v
+          docker stats --no-stream
+          docker compose restart voice
+          docker compose up -d --wait --wait-timeout 120
+          docker compose logs voice | grep -v onnx
+          sed -i 's/^VOICE_MODEL=.*/VOICE_MODEL=huge/' .env
+          docker compose up -d; sleep 8; docker compose logs voice --tail 2
