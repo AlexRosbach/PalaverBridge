@@ -1,0 +1,83 @@
+name: Haru clients check (temporary)
+on:
+  push:
+    branches: [haru-clients-check]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Extract the commands from the guide
+        run: |
+          python3 - <<'PY'
+          import re, os
+          t = open("docs/haru.md").read()
+          blocks = re.findall(r"^```bash\n(.*?)^```", t, re.M | re.S)
+          for i, b in enumerate(blocks[:3], 1):
+              b = b.replace("journalctl -u haru -f\n", "").replace("vulkaninfo --summary\n", "vulkaninfo --summary || true\n")
+              open(f"{os.environ['RUNNER_TEMP']}/{i}.sh", "w").write("set -eux\n" + b)
+          PY
+      - run: bash "$RUNNER_TEMP/1.sh" 2>&1 | tail -30
+      - run: bash "$RUNNER_TEMP/2.sh"
+      - run: |
+          bash "$RUNNER_TEMP/3.sh"
+          cat /etc/systemd/system/haru.service
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:8890/v1/models && break; sleep 5; done
+          systemctl status haru --no-pager
+      - name: Start PalaverBridge on the LAN address
+        run: |
+          docker run -d --name ha --network host ghcr.io/home-assistant/home-assistant:2026.12.2
+          IP=$(hostname -I | cut -d" " -f1); sh init.sh $IP --voice
+          docker compose up -d --build --wait --wait-timeout 600
+          sudo sed -i 's/--port 8890/--host 0.0.0.0 --port 8890/' /etc/systemd/system/haru.service
+          curl -sS -c jar -H 'Content-Type: application/json' -d '{"password":"only-for-this-test"}' http://$IP:8891/api/setup
+          curl -sS -b jar -H 'Content-Type: application/json' -d '{"name":"Test","access":["haru","audio"]}' http://$IP:8891/api/tokens > token.json
+          TOKEN=$(python3 -c "import json;print(json.load(open('token.json'))['token'])"); echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> $GITHUB_ENV; echo "IP=$IP" >> $GITHUB_ENV
+          docker compose exec -T bridge python probe.py --haru || true
+      - name: OpenAI SDK and Home Assistant
+        run: |
+          python3 -m venv v; v/bin/pip -q install "openai[realtime]" mcp==1.29.0; v/bin/pip list | grep -iE "^openai|^mcp"
+          v/bin/python ci_clients.py
+          docker logs ha 2>&1 | grep -iE "llama|error" | tail -15
+      - name: Hermes
+        if: always()
+        timeout-minutes: 12
+        run: |
+          v/bin/python integrations/hermes/mcp-example/check_mcp.py
+          python3 -m venv h; h/bin/pip -q install "hermes-agent[mcp]" 2>&1 | tail -3; h/bin/pip list | grep -i hermes
+          mkdir -p ~/.hermes; cat > ~/.hermes/config.yaml <<EOF
+          mcp_servers:
+            haru:
+              command: $PWD/v/bin/python
+              args: ["-I", "$PWD/integrations/hermes/mcp-example/haru_mcp.py"]
+              env:
+                PALAVERBRIDGE_URL: http://$IP:8891
+                PALAVERBRIDGE_TOKEN: $TOKEN
+          EOF
+          cat integrations/hermes/audio.example.yaml | sed "s/palaverbridge-host/$IP/" >> ~/.hermes/config.yaml
+          printf 'VOICE_TOOLS_OPENAI_KEY=%s\nSTT_OPENAI_BASE_URL=http://%s:8891/v1\nSTT_OPENAI_MODEL=whisper-1\n' "$TOKEN" "$IP" > ~/.hermes/.env
+          timeout 120 h/bin/hermes mcp test haru || true
+          set -a; . ~/.hermes/.env; set +a
+          h/bin/python - <<'PY' || true
+          import json
+          from tools.tts_tool import text_to_speech_tool
+          r = text_to_speech_tool(text="Guten Morgen, wie geht es dir?"); print("HERMES TTS", r)
+          path = json.loads(r).get("file_path")
+          from tools.transcription_tools import transcribe_audio
+          print("HERMES STT", transcribe_audio(path))
+          PY
+      - name: OpenClaw
+        if: always()
+        timeout-minutes: 12
+        run: |
+          node --version; npm i -g openclaw@latest 2>&1 | tail -3; openclaw --version
+          export HARU_BRIDGE_API_KEY=$TOKEN
+          for f in talk-openai talk; do sed "s/palaverbridge-host/$IP/" integrations/openclaw/$f.patch.json > $f.json; openclaw config patch --file $f.json --dry-run && openclaw config patch --file $f.json && openclaw config validate || true; done
+      - if: always()
+        run: docker compose logs bridge | tail -40; journalctl -u haru --no-pager | tail -25
