@@ -18,6 +18,7 @@ log = logging.getLogger("bridge")
 RATE = 24000
 FRAME = 3200 * 2
 CHUNK = 960 * 2
+BACKLOG = 10 * RATE * 2
 
 
 def ident(prefix):
@@ -236,14 +237,15 @@ class Channel:
 
     async def feed(self, upstream):
         # Clock drives Haru even when the browser mutes capture. One PCM frame every
-        # 3200/24000 s. A bounded jitter buffer prevents accumulated latency.
+        # 3200/24000 s. Clients may speak while Haru still starts, so a backlog is allowed and
+        # then sent at double speed. That keeps the first words and removes the latency again.
         buf, ready = bytearray(), asyncio.Event()
 
         async def receive():
             async for event in self.incoming():
                 if event["type"] == "input_audio_buffer.append":
                     buf.extend(decode(event))
-                    if len(buf) > 2 * RATE * 2:
+                    if len(buf) > BACKLOG:
                         raise Problem("Audioeingang zu schnell oder Verbindung gestaut", 429)
                     if len(buf) >= FRAME:
                         ready.set()
@@ -259,7 +261,7 @@ class Channel:
                 block = bytes(buf[:FRAME])
                 del buf[:FRAME]
                 await upstream.send_bytes(block.ljust(FRAME, b"\0"))
-                deadline += 3200 / RATE
+                deadline += 3200 / RATE / (2 if len(buf) > 3 * FRAME else 1)
                 now = time.monotonic()
                 if deadline + .8 < now:
                     raise Problem("Audioausgabe zu langsam", 503)
