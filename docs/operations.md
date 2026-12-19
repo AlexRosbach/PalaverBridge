@@ -12,6 +12,7 @@ The containers use the host network, run as UID 10001 and have a read-only root 
 | Wyoming | off, port 10300 | Home Assistant only, no authentication |
 | Volume `bridge_state` | `/data/settings.json` | Saved settings and upstream keys in plain text, mode 0600 |
 | | `/data/auth.json` | Salted hash of the console password, mode 0600 |
+| | `/data/tokens.json` | Names, permissions and hashes of the API tokens, mode 0600 |
 | Volume `speech_models` | `/models` | Downloaded speech models, replaceable |
 
 ## HTTPS

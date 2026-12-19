@@ -16,6 +16,13 @@ User-facing changes are grouped by release.
 - Change the password under **Settings → Access**, or reset it with `reset_password.py`.
 - After an update from an earlier version, open the console once and choose a password. `UI_API_KEY` and `ADMIN_API_KEY` only work for scripts now.
 
+### Use Haru from other programs
+
+- Create, list and revoke an API token for each program under **Settings → API tokens**. The page also shows the addresses to enter.
+- Home Assistant can use Haru as a conversation agent through its built-in llama.cpp integration. Offered tools no longer cause an error for targets that do not support them.
+- Realtime clients may start without `session.update`, and speech that arrives while Haru starts is kept.
+- The Haru tool for Hermes takes its address and token from the environment.
+
 ### Voice and chat
 
 - Use live audio with speech.cpp and Haru, or send a spoken request to a configured chat model, Hermes, OpenClaw or Home Assistant.

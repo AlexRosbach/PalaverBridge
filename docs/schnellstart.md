@@ -38,7 +38,13 @@ Trage in den Einstellungen mindestens ein Ziel ein, zum Beispiel unter **Sprachm
 
 Hermes, OpenClaw und Home Assistant können echte Aktionen ausführen. Teste sie zuerst mit einer reinen Frage.
 
-## 4. Prüfen
+## 4. Programme anbinden
+
+Erstelle unter **Einstellungen → API-Token** für jedes Programm einen eigenen Token. Dort stehen auch die Adressen, die du im Programm einträgst. Die Anleitungen gibt es für [Home Assistant](clients/home-assistant.md), [OpenClaw](clients/openclaw.md), [Hermes](clients/hermes.md) und [Open WebUI](clients/open-webui.md).
+
+Programme auf anderen Servern erreichen PalaverBridge nur, wenn es im LAN lauscht. Hast du ohne `--lan` installiert, trage in der `.env` bei `BIND_IP` die LAN-Adresse ein und führe `docker compose up -d` aus. Danach gilt diese Adresse auch für die Weboberfläche.
+
+## 5. Prüfen
 
 ```bash
 docker compose exec bridge python probe.py --voice
@@ -49,6 +55,5 @@ Werden Befehle falsch verstanden, hilft ein größeres Modell. Mit `VOICE_MODEL=
 ## Weiter
 
 - [Haru-4B auf dem eigenen Server einrichten](haru-einrichten.md)
-- [Open WebUI](clients/open-webui.md), [Home Assistant](clients/home-assistant.md), [Hermes](clients/hermes.md) und [OpenClaw](clients/openclaw.md) verbinden
 - [HTTPS, Updates und Datensicherung](operations.md)
 - [Hilfe bei Problemen](installation.md#troubleshooting)

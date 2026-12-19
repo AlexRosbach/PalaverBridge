@@ -2,9 +2,11 @@
 
 The base URL is `http://127.0.0.1:8891/v1` on the host itself. Send `Authorization: Bearer <key>`, between hosts only through HTTPS or a tunnel.
 
-## Keys
+## Tokens and keys
 
-`init.sh` creates one key for each purpose in `.env`. Give every client only the key it needs, and never the administrator key.
+Create a token for each program under **Settings → API tokens**. It starts with `pb_`, is shown once and works until you delete it. Select what it may use. Deleting a token also ends a call that was opened with it. Tokens never open the console or its settings, and only the signed-in console can manage them.
+
+`init.sh` also creates fixed keys in `.env`, one for each purpose. They keep working for scripts and existing installations. Give every client only the key it needs, and never the administrator key.
 
 | Key | Model | Use |
 | --- | --- | --- |
@@ -18,9 +20,20 @@ The base URL is `http://127.0.0.1:8891/v1` on the host itself. Send `Authorizati
 | `UI_API_KEY` | all targets | Scripts that need status and every target, such as `probe.py` |
 | `ADMIN_API_KEY` | none | Scripts that read or change service settings |
 
-The web console uses a password and a session cookie instead. The routes under `/api/session`, `/api/setup`, `/api/login`, `/api/logout` and `/api/password` belong to it and can change at any time.
+The web console uses a password and a session cookie instead. The routes under `/api/tokens`, `/api/session`, `/api/setup`, `/api/login`, `/api/logout` and `/api/password` belong to it and can change at any time.
 
 ## OpenAI-compatible routes
+
+Any OpenAI client works with the base URL and a token:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://palaverbridge-host:8891/v1", api_key="pb_…")
+answer = client.chat.completions.create(
+    model="haru-4b", messages=[{"role": "user", "content": "Hallo, wie geht es dir?"}])
+print(answer.choices[0].message.content)
+```
 
 | Method | Route | Details |
 | --- | --- | --- |
@@ -32,7 +45,7 @@ The web console uses a password and a session cookie instead. The routes under `
 
 The `llm` alias fixes the destination and upstream model at the server. Streaming passes the upstream SSE payload through, including the upstream model name. Attach tool definitions only to clients that know how to execute and authorize them. PalaverBridge itself does not execute OpenAI function calls. `openwebui` is a realtime-only delegation mode.
 
-For the other chat aliases the gateway forwards only the final user text to the selected service, once per request. SSE responses for those targets carry a single completed answer and a stop marker. Do not send tool definitions, historical instructions or structured output constraints to those aliases. Some targets execute real actions. A transport timeout does not prove that the action failed.
+For the other chat aliases, `haru-4b` included, the gateway forwards only the final user text to the selected service, once per request. SSE responses for those targets carry a single completed answer and a stop marker. History, system prompts and offered tools are accepted but have no effect. A forced tool call or a JSON schema is rejected. Some targets execute real actions. A transport timeout does not prove that the action failed.
 
 ### Examples
 
@@ -58,7 +71,7 @@ unset key
 
 ### Realtime
 
-Wait for `session.created`. Send `session.update` with supported PCM formats and wait for `session.updated`. Send `input_audio_buffer.append` with Base64 PCM at microphone pace. Consume `response.output_audio.delta` and `response.done`. Cancellation and the Open WebUI function result flow are supported. Model switching requires a new call. A speech.cpp session is exclusive. A spoken agent turn stops after about 640 ms silence and cannot exceed 30 seconds. Agent playback is half-duplex. Long answers are shortened for speech.
+Wait for `session.created`. `session.update` is optional. If you send it, name only supported PCM formats and wait for `session.updated`. Send `input_audio_buffer.append` with Base64 PCM at microphone pace. Up to 10 seconds may arrive while Haru still starts, and are then caught up. Consume `response.output_audio.delta` and `response.done`. Cancellation and the Open WebUI function result flow are supported. Model switching requires a new call. A speech.cpp session is exclusive. A spoken agent turn stops after about 640 ms silence and cannot exceed 30 seconds. Agent playback is half-duplex. Long answers are shortened for speech.
 
 ## Other interfaces
 

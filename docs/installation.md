@@ -55,6 +55,12 @@ Open the settings and fill in at least one target. Changes apply when you save t
 
 If you change an address, enter its key again or delete it explicitly.
 
+### Connect other programs
+
+Create a token for each program under **Settings → API tokens**. The page also shows the addresses to enter. The guides cover [Home Assistant](clients/home-assistant.md), [OpenClaw](clients/openclaw.md), [Hermes](clients/hermes.md) and [Open WebUI](clients/open-webui.md).
+
+Programs on other servers only reach PalaverBridge if it listens on the LAN. If you installed it without `--lan`, set `BIND_IP` in `.env` to the LAN address of the host and run `docker compose up -d`. The console then uses this address too.
+
 ## 4. Check the installation
 
 ```bash
@@ -74,7 +80,7 @@ A passed test does not prove error-free recognition. Try names, numbers and nega
 | Connection refused | The address must be reachable from the gateway. Inside another container, `127.0.0.1` means that container. |
 | The setup has expired | `docker compose restart bridge`, then reload the page within 60 minutes |
 | Too many failed attempts | Wait 15 minutes, or restart the container |
-| 401 or 403 in another program | Use the key for exactly this target. A proxy must preserve the Host and Authorization headers. |
+| 401 or 403 in another program | Use a token that has this permission. A proxy must preserve the Host and Authorization headers. |
 | No microphone | HTTPS or localhost, browser permission, WebSocket forwarding in the proxy |
 | Haru is busy | End the other call. Check speech.cpp and port 8890. |
 | Text works, speech does not | `docker compose ps` and `docker compose logs --tail=80 voice`. External synthesis must return mono 16-bit WAV. |
