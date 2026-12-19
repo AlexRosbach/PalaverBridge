@@ -154,6 +154,28 @@ class TokenTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await ws.receive_json())["type"], "response.created")
         self.assertEqual(self.received[0], t.TONE)
 
+    async def test_backlog_is_kept_and_caught_up(self):
+        """Audio from before Haru was ready is neither lost nor a reason to hang up."""
+        token = (await self.create())["token"]
+        self.silent = True
+        sound = t.base64.b64encode(t.TONE * 5).decode()
+        async with self.client.ws_connect("/v1/realtime?model=haru-4b", headers={"Authorization": "Bearer " + token}) as ws:
+            for _ in range(6):
+                await ws.send_json({"type": "input_audio_buffer.append", "audio": sound})
+            started = asyncio.get_running_loop().time()
+            async with asyncio.timeout(10):
+                while len(self.received) < 30:
+                    await asyncio.sleep(.02)
+            # 30 frames are four seconds of audio.
+            self.assertLess(asyncio.get_running_loop().time() - started, 3.2)
+            self.assertEqual(self.received[:30], [t.TONE] * 30)
+            for _ in range(20):
+                await ws.send_json({"type": "input_audio_buffer.append", "audio": sound})
+            async with asyncio.timeout(10):
+                while (event := await ws.receive_json())["type"] != "error":
+                    pass
+        self.assertIn("zu schnell", event["error"]["message"])
+
 
 if __name__ == "__main__":
     unittest.main()
