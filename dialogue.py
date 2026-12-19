@@ -70,7 +70,8 @@ async def _exchange(ws, s, pcm, seconds):
         quiet = 0 if token.strip() or rms >= s.cfg.level else quiet + 1
         if has_text and quiet >= 8:
             break
-    answer = "".join(reply).strip()
+    # Haru marks pauses with extra spaces.
+    answer = " ".join("".join(reply).split())
     if not answer:
         raise Problem("Haru hat keine Textantwort geliefert", 502, "haru_no_answer")
     return answer
