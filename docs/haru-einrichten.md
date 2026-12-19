@@ -85,14 +85,33 @@ docker compose exec bridge python probe.py --haru
 
 Öffne **Gespräche**, aktualisiere oben den Status, wähle **Haru** und sprich los. Nimm Kopfhörer, sonst hört Haru sich selbst.
 
-**Auf einem anderen Server** lässt du Haru auf `127.0.0.1`, denn speech.cpp hat weder Passwort noch Verschlüsselung. Öffne auf dem PalaverBridge-Server einen Tunnel. Beide Ports müssen 8890 sein:
+**Auf einem anderen Server im LAN** muss Haru auch Anfragen aus dem Netz annehmen. Auf dem Haru-Server:
+
+```bash
+sudo sed -i 's/--port 8890/--host 0.0.0.0 --port 8890/' /etc/systemd/system/haru.service
+sudo systemctl daemon-reload
+sudo systemctl restart haru
+```
+
+Trage dann in PalaverBridge unter **Einstellungen → Haru** als WebSocket-Adresse `ws://HARU-IP:8890/v1/dialogue` ein und speichere. Prüfe die Verbindung auf dem PalaverBridge-Server:
+
+```bash
+curl -fsS http://HARU-IP:8890/v1/models
+docker compose exec bridge python probe.py --haru
+```
+
+speech.cpp hat weder Passwort noch Verschlüsselung: Jedes Gerät im LAN kann Haru dann benutzen. Leite Port 8890 nie ins Internet weiter. Mit einer aktiven `ufw`-Firewall gibst du ihn auf dem Haru-Server nur für PalaverBridge frei:
+
+```bash
+sudo ufw allow from PALAVERBRIDGE-IP to any port 8890 proto tcp
+```
+
+**Über ein fremdes Netz** lässt du Haru auf `127.0.0.1` und öffnest auf dem PalaverBridge-Server einen SSH-Tunnel. Beide Ports müssen 8890 sein, die Adresse in PalaverBridge bleibt der Standard:
 
 ```bash
 ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
   -L 127.0.0.1:8890:127.0.0.1:8890 benutzer@haru-server
 ```
-
-Die Adresse in PalaverBridge bleibt gleich. Richte den Tunnel für den Dauerbetrieb ebenfalls als Dienst ein.
 
 ## Anpassen
 
@@ -109,10 +128,10 @@ Nach Änderungen an der Dienstdatei: `sudo systemctl daemon-reload && sudo syste
 
 | Problem | Prüfen |
 | --- | --- |
-| Haru ist nicht verfügbar | `systemctl status haru`, dann auf dem PalaverBridge-Server `curl http://127.0.0.1:8890/v1/models` |
+| Haru ist nicht verfügbar | `systemctl status haru`, dann auf dem PalaverBridge-Server `curl http://127.0.0.1:8890/v1/models`, im LAN mit der IP des Haru-Servers |
 | Der Dienst bricht beim Laden ab | Vermutlich ist der Grafikspeicher voll. Prüfe `nvidia-smi`, beende andere Programme oder nimm eine kleinere Variante. |
 | Das Gespräch endet nach wenigen Sekunden oder stockt | Die Karte ist zu langsam oder ausgelastet. Den Grund zeigt `journalctl -u haru`. |
-| HTTP 403 `host_not_allowed` | Verwende `127.0.0.1` und auf beiden Seiten des Tunnels denselben Port. |
+| HTTP 403 `host_not_allowed` | Haru läuft ohne `--host 0.0.0.0` und nimmt nur `127.0.0.1` an. Nutze im Tunnel auf beiden Seiten denselben Port. |
 | Haru ist belegt | Es führt nur ein Gespräch gleichzeitig. Beende das andere. |
 | Haru spricht eine andere Sprache | Prüfe `--language` und `--persona` in der Dienstdatei. |
 
