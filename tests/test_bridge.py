@@ -3,20 +3,19 @@ import asyncio
 import base64
 import json
 import math
-import os
-from pathlib import Path
 import shutil
 import struct
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
-from aiohttp import web, FormData, WSServerHandshakeError, WSMsgType
+from aiohttp import FormData, WSMsgType, WSServerHandshakeError, web
 from aiohttp.test_utils import TestClient, TestServer
 
-from app import make_app
-from services import Config, SCOPE, wav_bytes, to_pcm, Turn, Problem
+from app import ASSETS, MAX_PENDING, make_app
 from realtime import FRAME
+from services import SCOPE, Config, Problem, to_pcm, wav_bytes
 
 TOKENS = {k: "test_" + k + "X" * 32 for k in SCOPE}
 UI, BRIDGE, AUDIO = ("UI_API_KEY", "BRIDGE_API_KEY", "AUDIO_API_KEY")
@@ -44,7 +43,7 @@ class ConfigTest(unittest.TestCase):
             for file in ("init.sh", ".env.example"):
                 shutil.copyfile(Path(__file__).resolve().parents[1] / file, Path(work)/file)
             def run(*args):
-                return subprocess.run(["sh", "init.sh", *args], cwd=work, capture_output=True)
+                return subprocess.run(["sh", "init.sh", *args], cwd=work, capture_output=True, check=False)
             self.assertNotEqual(run("8.8.8.8").returncode, 0)
             proc = run("192.168.10.11", "--voice")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -73,7 +72,7 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.api = []
         self.outputs = []
         self.stt_count = 0
-        self.ha_fails = False
+        self.ha_fails = self.stt_fails = self.tts_fails = False
         self.silent = False
         app = web.Application()
         app.add_routes([web.get("/v1/dialogue", self.haru),
@@ -143,11 +142,15 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         payload = await r.post()
         self.assertGreater(len(payload["file"].file.read()), 44)
         self.stt_count += 1
+        if self.stt_fails:
+            raise web.HTTPServiceUnavailable()
         return web.json_response({"text": "Wie spät ist es?"})
 
     async def tts(self, r):
         self.assertEqual(r.headers.get("Authorization"), "Bearer " + SIDECAR)
         self.outputs.append((await r.json())["input"])
+        if self.tts_fails:
+            raise web.HTTPServiceUnavailable()
         return web.Response(body=wav_bytes(TONE), content_type="audio/wav")
 
     async def ws(self, target="haru-4b", key=BRIDGE, browser=False, claw=False):
@@ -183,9 +186,16 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.fail("Fehlendes Ereignis " + kind)
 
     async def test_console(self):
-        resp = await self.client.get("/")
-        self.assertEqual(resp.status, 200)
-        self.assertIn("AudioWorklet", await resp.text())
+        for path in ASSETS:
+            with self.subTest(path=path):
+                resp = await self.client.get(path)
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(await resp.read())
+                self.assertEqual(resp.headers["Cache-Control"], "no-cache")
+                self.assertEqual(resp.headers["X-Content-Type-Options"], "nosniff")
+                self.assertNotIn("unsafe", resp.headers["Content-Security-Policy"])
+                if path.endswith(".js"):
+                    self.assertEqual(resp.content_type, "text/javascript")
         resp = await self.client.get("/api/status", headers=auth(UI))
         data = await resp.json()
         self.assertTrue(data["haru"] and data["voice"])
@@ -206,6 +216,95 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(WSServerHandshakeError):
             await self.client.ws_connect("/v1/realtime", origin="https://invalid.example")
         self.assertFalse(self.api)
+
+    async def test_json_errors(self):
+        for method, path, status in (("GET", "/v1/unknown", 404), ("GET", "/static/app.py", 404),
+                                     ("DELETE", "/v1/models", 405)):
+            with self.subTest(path=path):
+                r = await self.client.request(method, path)
+                self.assertEqual(r.status, status)
+                self.assertEqual((await r.json())["error"]["code"], "http_error")
+                self.assertIn("Content-Security-Policy", r.headers)
+        r = await self.client.post("/api/ask", headers={**auth(UI), "Content-Type": "application/json"}, data="{")
+        self.assertEqual(r.status, 400)
+        self.assertEqual((await r.json())["error"]["message"], "Ungültiges JSON")
+
+    async def test_error_language(self):
+        for header, text in (("en", "Access key missing or wrong"), ("en-GB,de;q=0.5", "Access key missing or wrong"),
+                             ("de", "Zugriffsschlüssel fehlt oder ist falsch"),
+                             ("*", "Zugriffsschlüssel fehlt oder ist falsch")):
+            r = await self.client.get("/api/status", headers={"Accept-Language": header})
+            self.assertEqual((await r.json())["error"]["message"], text)
+        sock = await self.client.ws_connect("/v1/realtime?model=hermes&lang=en",
+                                            origin=str(self.client.make_url("/")).rstrip("/"))
+        await sock.send_json({"type": "bridge.auth", "key": "wrong"})
+        self.assertEqual((await sock.receive_json(timeout=3))["error"]["message"], "Invalid UI key")
+        await sock.close()
+
+    async def test_unauthenticated_sockets_do_not_block(self):
+        origin = str(self.client.make_url("/")).rstrip("/")
+        idle = [await self.client.ws_connect("/v1/realtime?model=hermes", origin=origin) for _ in range(MAX_PENDING)]
+        with self.assertRaises(WSServerHandshakeError) as err:
+            await self.client.ws_connect("/v1/realtime?model=hermes", origin=origin)
+        self.assertEqual(err.exception.status, 429)
+        r = await self.client.put("/admin/settings", headers=auth("ADMIN_API_KEY"), json={"values": {"VAD_RMS": "431"}})
+        self.assertEqual(r.status, 200)
+        sock = await self.ws("openwebui")
+        for item in (sock, *idle):
+            await item.close()
+        # The slots are free again after the anonymous sockets are gone.
+        sock = await self.ws("hermes", browser=True)
+        await sock.close()
+
+    async def test_failed_transcription_keeps_the_call(self):
+        sock = await self.ws("hermes", browser=True)
+        self.stt_fails = True
+        await self.send_audio(sock)
+        failed = (await self.until(sock, "conversation.item.input_audio_transcription.failed"))[-1]
+        self.assertIn("Spracherkennung", failed["error"]["message"])
+        self.assertFalse(self.api)
+        self.stt_fails = False
+        await self.send_audio(sock)
+        self.assertEqual((await self.until(sock, "response.done"))[-1]["response"]["status"], "completed")
+        await sock.close()
+
+    async def test_failed_answers_keep_the_call(self):
+        sock = await self.ws("homeassistant", browser=True)
+        for flag, label in (("ha_fails", "Home Assistant"), ("tts_fails", "Sprachausgabe")):
+            setattr(self, flag, True)
+            await self.send_audio(sock)
+            stream = await self.until(sock, "response.done")
+            response = stream[-1]["response"]
+            self.assertEqual(response["status"], "failed")
+            self.assertIn(label, response["status_details"]["error"]["message"])
+            self.assertEqual(len([e for e in stream if e["type"] == "response.created"]), 1)
+            setattr(self, flag, False)
+        await self.send_audio(sock)
+        self.assertEqual((await self.until(sock, "response.done"))[-1]["response"]["status"], "completed")
+        # One request per spoken turn. A failure never triggers an automatic retry.
+        self.assertEqual(len(self.api), 3)
+        await sock.close()
+
+    async def test_discarded_transcript_reopens_the_microphone(self):
+        sock = await self.ws("openwebui")
+        for _ in range(2):
+            await self.send_audio(sock)
+            done = (await self.until(sock, "conversation.item.input_audio_transcription.completed"))[-1]
+            await sock.send_json({"type": "conversation.item.delete", "item_id": done["item_id"]})
+            await self.until(sock, "conversation.item.deleted")
+            # Wait for a round trip, the release follows the acknowledgement.
+            await sock.send_json({"type": "input_audio_buffer.clear"})
+            await self.until(sock, "input_audio_buffer.cleared")
+        self.assertEqual(self.stt_count, 2)
+        await sock.close()
+
+    async def test_malformed_response_request(self):
+        for response in ([1], {"metadata": "x"}):
+            sock = await self.ws("openwebui")
+            await sock.send_json({"type": "response.create", "response": response})
+            event = await sock.receive_json(timeout=2)
+            self.assertEqual((event["type"], event["error"]["code"]), ("error", "invalid_request"))
+            await sock.close()
 
     async def test_haru(self):
         sock = await self.ws()

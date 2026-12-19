@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import formats
 from services import Problem, to_pcm
 
-
 TONE = struct.pack("<12000h", *(int(12000 * math.sin(math.tau * 440 * i / 24000)) for i in range(12000)))
 
 

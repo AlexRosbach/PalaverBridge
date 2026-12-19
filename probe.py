@@ -3,8 +3,8 @@ import argparse
 import asyncio
 import base64
 import difflib
-import re
 import os
+import re
 import sys
 
 import aiohttp

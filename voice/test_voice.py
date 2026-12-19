@@ -4,12 +4,12 @@ import hashlib
 import importlib.util
 import io
 import os
-from pathlib import Path
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
 import wave
+from pathlib import Path
+from unittest.mock import patch
 
 from aiohttp import FormData
 from aiohttp.test_utils import TestClient, TestServer
@@ -57,6 +57,13 @@ class VoiceTest(unittest.IsolatedAsyncioTestCase):
             response = await self.client.post(f"/v1/audio/{route}",
                                               headers={"Authorization": "Bearer invalid"})
             self.assertEqual(response.status, 401)
+
+    async def test_undecodable_key_is_rejected(self):
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.client.port)
+        writer.write(b"POST /v1/audio/speech HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer \xff\xfe\r\n"
+                     b"Content-Length: 0\r\nConnection: close\r\n\r\n")
+        self.assertIn(b" 401 ", await asyncio.wait_for(reader.readline(), 3))
+        writer.close()
 
     async def test_whisper_upload(self):
         data = FormData()

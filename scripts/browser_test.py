@@ -8,7 +8,8 @@ HOST = "http://127.0.0.1:8891"
 
 
 def check_width(page):
-    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (
+    assert page.evaluate("[document.documentElement, document.querySelector('main')]"
+                         ".every(node => node.scrollWidth <= node.clientWidth + 1)"), (
         f"Horizontal overflow at {page.viewport_size['width']} px"
     )
 
@@ -17,7 +18,7 @@ def main(admin_key, ui_key):
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page = browser.new_page(viewport={"width": 390, "height": 844}, locale="de-DE")
         page.set_default_timeout(12000)
         page.on("pageerror", lambda exc: errors.append(str(exc)))
 
@@ -36,8 +37,27 @@ def main(admin_key, ui_key):
         expect(page.locator('#choices [data-target="haru"]')).to_be_visible()
         page.locator("#logout").click()
         expect(page.locator("#login")).to_be_visible()
-        page.locator('a[href="/settings"]').click()
+        page.locator('.auth-foot a[href="/settings"]').click()
         sign_in(admin_key, "#enter", "#panel")
+
+        # Language and theme apply at once and survive a reload. The key must not.
+        root, title = page.locator("html"), page.locator("#panel h1")
+        expect(title).to_have_text("Einstellungen")
+        page.locator("#topbar [data-role=language]").click()
+        page.locator("#topbar [data-role=theme]").click()
+        expect(title).to_have_text("Settings")
+        page.reload()
+        expect(root).to_have_class("light")
+        expect(root).to_have_attribute("lang", "en")
+        sign_in(admin_key, "#enter", "#panel")
+        expect(title).to_have_text("Settings")
+        page.locator("#topbar [data-role=language]").click()
+        page.locator("#topbar [data-role=theme]").click()
+
+        page.locator("#menuOpen").click()
+        expect(page.locator("#sidebar nav a").first).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#sidebar nav a").first).not_to_be_visible()
         for width, height in ((390, 844), (1440, 900)):
             page.set_viewport_size({"width": width, "height": height})
             tabs = page.locator("#nav button")
@@ -72,7 +92,7 @@ def main(admin_key, ui_key):
         expect(page.locator("#login")).to_be_visible()
         assert not errors, "Browser error: " + errors[0]
         browser.close()
-    print("VoxBridge browser smoke passed: both logins, settings, reload, restore, mobile + desktop")
+    print("VoxBridge browser smoke passed: logins, languages, themes, menu, settings, reload, restore, mobile + desktop")
 
 
 if __name__ == "__main__":

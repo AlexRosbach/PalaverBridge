@@ -1,11 +1,11 @@
 """Offline check of the actual stdio handshake with an isolated fake HTTP target."""
 import asyncio
 import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 import sys
 import tempfile
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters, stdio_client
 

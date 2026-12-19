@@ -11,8 +11,22 @@ User-facing changes are grouped by release. This repository is private.
 - Connect Home Assistant Assist over Wyoming for speech recognition and synthesis. An optional conversational handler is available for Haru.
 - Use a configurable OpenAI-compatible chat backend with streamed completions and tools. Proxy audio to independent speech services or run the German CPU worker.
 
+### Web console
+
+- Use calls and settings in one interface modelled on LanLens, with sidebar, service overview, conversation panel and provider tabs. It adapts to phones.
+- Switch between German and English and between a dark and a light theme. Both choices are remembered in the browser. Error messages from the gateway follow the selected language.
+
+### Reliability and security
+
+- Keep a call open when speech recognition, an agent or speech synthesis fails for one turn. The caller sees the reason and can speak again. Failed requests are never repeated automatically.
+- Listen again after a client discards a transcript. Previously the microphone stayed ignored for the rest of the call.
+- Limit browser connections without a verified key separately. They can no longer use up the call slots or block saving settings.
+- Serve scripts and styles as files under a Content Security Policy without inline code.
+- Return JSON error bodies with security headers for unknown routes, wrong methods and oversized uploads.
+- Reject undecodable authorization headers in the voice worker with HTTP 401 instead of an internal error.
+
 ### Operations
 
-- Configure providers from the German web console. Settings survive restarts. Frontend and service keys have separate scopes.
+- Configure providers from the web console. Settings survive restarts. Frontend and service keys have separate scopes.
 - Build the two images locally on Linux with Compose. The optional voice profile caches its model files.
-- Validate changes with protocol tests, a browser smoke test, image checks and security scans.
+- Validate changes with linting, protocol tests, a complete browser call with a synthetic microphone, image checks on amd64 and arm64, software bills of materials and security scans. Scans repeat weekly.

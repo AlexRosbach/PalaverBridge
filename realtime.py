@@ -5,13 +5,16 @@ import base64
 import binascii
 import contextlib
 import json
+import logging
 import secrets
 import time
 
 from aiohttp import ClientError, WSMsgType, WSServerHandshakeError
 
-from services import DIRECT, DELEGATE, Problem, Turn, wav_bytes
+from messages import error_body, translate
+from services import DELEGATE, DIRECT, Problem, Turn, wav_bytes
 
+log = logging.getLogger("bridge")
 RATE = 24000
 FRAME = 3200 * 2
 CHUNK = 960 * 2
@@ -87,26 +90,29 @@ class Response:
             await self.c.emit("response.output_audio.delta", **self.coords,
                               delta=base64.b64encode(data).decode("ascii"))
 
-    async def finish(self, function=None):
+    async def finish(self, function=None, problem=None):
         if self.done:
             return
         self.done = True
-        status = "cancelled" if self.cancel else "completed"
+        status = "failed" if problem else "cancelled" if self.cancel else "completed"
+        details = {}
+        if problem:
+            details["status_details"] = {"type": "failed", "error": error_body(problem, self.c.lang)}
         if function is None:
             part = {"type": "output_audio", "transcript": self.text}
             await self.c.emit("response.output_audio.done", **self.coords)
             await self.c.emit("response.output_audio_transcript.done", **self.coords, transcript=self.text)
             await self.c.emit("response.content_part.done", **self.coords, part=part)
-            self.message.update(status="incomplete" if self.cancel else status, content=[part])
+            self.message.update(status="completed" if status == "completed" else "incomplete", content=[part])
         item = function or self.message
         await self.c.emit("response.output_item.done", response_id=self.id, output_index=0, item=item)
-        await self.c.emit("response.done", response=dict(self.base, status=status, output=[item]))
+        await self.c.emit("response.done", response=dict(self.base, status=status, output=[item], **details))
         self.c.current = None
 
 
 class Channel:
-    def __init__(self, ws, services, target):
-        self.ws, self.s, self.model = ws, services, target
+    def __init__(self, ws, services, target, lang="de"):
+        self.ws, self.s, self.model, self.lang = ws, services, target, lang
         self.sid = ident("sess")
         self.current = None
         self.info = {"id": self.sid, "type": "realtime", "object": "realtime.session", "model": target,
@@ -182,6 +188,7 @@ class Channel:
                                 audio_end_ms=e.get("audio_end_ms", 0), content_index=0)
             elif kind == "conversation.item.delete":
                 await self.emit("conversation.item.deleted", item_id=e.get("item_id"))
+                yield e
             elif kind == "conversation.item.create":
                 item = e.get("item") or {}
                 if not isinstance(item, dict):
@@ -236,10 +243,8 @@ class Channel:
                     await self.emit("input_audio_buffer.cleared")
 
         async def send():
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(ready.wait(), .35)
-            except TimeoutError:
-                pass
             deadline = time.monotonic()
             while True:
                 block = bytes(buf[:FRAME])
@@ -338,6 +343,11 @@ class AgentCall:
                 await self.c.emit("input_audio_buffer.cleared")
             elif kind == "input_audio_buffer.commit" and self.item:
                 await self.commit()
+            elif kind == "conversation.item.delete":
+                # A client that discards a transcript will not request a response for it.
+                item_id = e.get("item_id")
+                if isinstance(item_id, str) and self.pending.pop(item_id, None) is not None and self.queue.empty():
+                    self.busy = self.talking
             elif kind == "conversation.item.create":
                 item = e["item"]
                 cid = item.get("call_id")
@@ -354,7 +364,9 @@ class AgentCall:
                         raise Problem("Ungültiges Chat-Ergebnis") from exc
             elif kind == "response.create":
                 options = e.get("response") or {}
-                meta = options.get("metadata") or {}
+                meta = options.get("metadata") or {} if isinstance(options, dict) else None
+                if not isinstance(meta, dict):
+                    raise Problem("Ungültige Nachricht")
                 item_id, cid = meta.get("input_item_id"), meta.get("call_id")
                 if isinstance(item_id, str) and item_id in self.pending:
                     await self.dispatch(item_id, self.pending.pop(item_id))
@@ -386,7 +398,7 @@ class AgentCall:
             await self.commit()
         elif len(self.raw) >= 30 * RATE * 2:
             # Never execute part of a truncated command.
-            await self.transcript(self.item, "", failed=True)
+            await self.transcript(self.item, "", problem=Problem("Sprachaufnahme zu lang"))
             self.reset()
             self.blocked = True
 
@@ -404,10 +416,10 @@ class AgentCall:
             raise Problem("Vorherige Anfrage läuft noch", 429)
         self.queue.put_nowait((what, data, extra))
 
-    async def transcript(self, iid, content, failed=False):
-        if failed:
+    async def transcript(self, iid, content, problem=None):
+        if problem:
             await self.c.emit("conversation.item.input_audio_transcription.failed", item_id=iid,
-                              content_index=0, error={"message": "Sprachaufnahme zu lang"})
+                              content_index=0, error={"message": translate(str(problem), self.c.lang)})
         else:
             await self.c.emit("conversation.item.input_audio_transcription.completed", item_id=iid,
                               content_index=0, transcript=content)
@@ -433,7 +445,14 @@ class AgentCall:
         while True:
             what, data, extra = await self.queue.get()
             if what == "asr":
-                text = await self.c.s.transcribe(wav_bytes(data))
+                try:
+                    text = await self.c.s.transcribe(wav_bytes(data))
+                except Problem as problem:
+                    # One failed request must not end the call. The caller can simply speak again.
+                    log.warning("Transkription fehlgeschlagen (%s)", problem.code)
+                    self.busy = False
+                    await self.transcript(extra, "", problem=problem)
+                    continue
                 if text and not self.c.autoreply:
                     self.pending[extra] = text
                 await self.transcript(extra, text)
@@ -447,8 +466,14 @@ class AgentCall:
                 if what == "ask":
                     data = await self.turn.ask(data)
                 await self.read_answer(data, extra)
-                self.reset()
+            except Problem as problem:
+                # Report the failed turn and keep listening. The request is never repeated automatically.
+                log.warning("Antwort von %s fehlgeschlagen (%s)", self.c.model, problem.code)
+                if not self.c.current:
+                    await Response(self.c, extra).begin()
+                await self.c.current.finish(problem=problem)
             finally:
+                self.reset()
                 self.talking = self.busy = False
 
     async def read_answer(self, answer, meta):

@@ -5,13 +5,14 @@ import hmac
 import io
 import logging
 import os
-from pathlib import Path
 import tempfile
-from urllib.request import urlopen
 import wave
+from pathlib import Path
+from urllib.request import urlopen
 
 from aiohttp import web
 
+log = logging.getLogger("voice")
 ROOT = Path("/models")
 WHISPER = "Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
 PIPER = ("rhasspy/piper-voices/resolve/0ca208afc2a2ee102b1e961e72e0a7e4907be3d0/"
@@ -35,13 +36,14 @@ def fetch_models():
     for repo, filename, checksum in FILES:
         dest = ROOT / filename
         if not dest.is_file():
-            logging.info("Modell-Download: %s", filename)
+            log.info("Modell-Download: %s", filename)
             with tempfile.TemporaryDirectory(dir=ROOT) as folder:
                 tmp = Path(folder) / filename
-                with urlopen(f"https://huggingface.co/{repo}/{filename}", timeout=120) as src:
-                    with tmp.open("wb") as stream:
-                        while block := src.read(1024 * 1024):
-                            stream.write(block)
+                # Fixed HTTPS origin with a pinned revision, no caller-supplied URL.
+                url = f"https://huggingface.co/{repo}/{filename}"
+                with urlopen(url, timeout=120) as src, tmp.open("wb") as stream:  # nosec B310
+                    while block := src.read(1024 * 1024):
+                        stream.write(block)
                 with tmp.open("rb") as stream:
                     if checksum and hashlib.file_digest(stream, "sha256").hexdigest() != checksum:
                         raise ValueError(f"Download beschädigt: {filename}")
@@ -137,7 +139,8 @@ def make_app(engines, token):
     @web.middleware
     async def guard(request, handler):
         if request.path != "/health":
-            if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected):
+            supplied = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
+            if not hmac.compare_digest(supplied, expected):
                 return error(401, "Ungültiger Sprachdienst-Schlüssel.")
         try:
             return await handler(request)
@@ -148,7 +151,7 @@ def make_app(engines, token):
         except InvalidAudio:
             return error(400, "Ungültige Audiodatei oder Aufnahme länger als 120 Sekunden.")
         except Exception as exc:
-            logging.error("Verarbeitungsfehler: %s", type(exc).__name__)
+            log.error("Verarbeitungsfehler: %s", type(exc).__name__)
             return error(500, "Der lokale Sprachdienst konnte die Anfrage nicht verarbeiten.")
 
     async def health(_):

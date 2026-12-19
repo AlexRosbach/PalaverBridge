@@ -65,4 +65,6 @@ Wait for `session.created`. Send `session.update` with supported PCM formats and
 
 ## Errors
 
-Use HTTP 401 for a missing or invalid key, 403 for insufficient scope, 409 for conflicting sessions, 429 for concurrency limits, and 502–504 for backend failures. For a live WebSocket inspect `error.message`. Check the target service before retrying an action.
+Errors use the OpenAI shape `{"error":{"type":…,"message":…,"code":…}}`. Messages are German by default. Send `Accept-Language: en`, or `lang=en` in the realtime URL, for English. Evaluate `code` and the HTTP status in programs, not the text.
+
+Use HTTP 401 for a missing or invalid key, 403 for insufficient scope, 409 for conflicting sessions, 429 for concurrency limits, and 502–504 for backend failures. For a live WebSocket inspect `error.message`. If a single agent turn fails, the call stays open: a failed recognition sends `conversation.item.input_audio_transcription.failed`, a failed answer sends `response.done` with status `failed` and the reason in `status_details.error`. Check the target service before retrying an action.

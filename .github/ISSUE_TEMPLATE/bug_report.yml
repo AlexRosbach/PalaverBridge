@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible problem or regression in VoxBridge.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove keys, private addresses, recordings and real transcripts before you submit.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and the actual behavior.
+      placeholder: The call ends as soon as Home Assistant answers.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Calls and select Home Assistant
+        2. Start a call and ask for the state of a lamp
+        3. Wait for the answer
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Web console
+        - Realtime calls
+        - Chat completions
+        - Speech recognition or synthesis
+        - Home Assistant / Wyoming
+        - Installation or updates
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - VoxBridge version and commit: 0.1.0, 592aa05
+        - Host OS and architecture: Debian 13, amd64
+        - Client: Open WebUI 0.12, Firefox 145
+        - Reverse proxy: Nginx Proxy Manager
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or additional context
+      description: Output of `docker compose logs --tail=80` and `docker compose exec bridge python probe.py`.
+      render: shell

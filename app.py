@@ -2,22 +2,33 @@
 import asyncio
 import contextlib
 import logging
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from aiohttp import web, ClientSession, ClientTimeout, DummyCookieJar, WSMsgType
-from realtime import Channel, unpack
-from services import Config, Services, Problem, DIRECT, TARGETS, DELEGATE
-from gateway import ask_text, chat
-from formats import encode, FORMATS
+from aiohttp import ClientSession, ClientTimeout, DummyCookieJar, WSMsgType, web
+
 import settings
+from formats import FORMATS, encode
+from gateway import ask_text, chat
+from messages import error_body, language, translate
+from realtime import Channel, unpack
+from services import DELEGATE, DIRECT, TARGETS, Config, Problem, Services
+from version import VERSION
 
 log = logging.getLogger("bridge")
 ROOT = Path(__file__).parent
 CFG = web.AppKey("settings", Config)
 SVC = web.AppKey("services", Services)
 SOCKETS = web.AppKey("sockets", set)
+PENDING = web.AppKey("pending", set)
 MODELS = (DIRECT, DELEGATE, *TARGETS)
+MAX_CALLS = 12
+MAX_PENDING = 8
+# The only files served to a browser. Nothing is resolved from a request path.
+ASSETS = {"/": "index.html", "/settings": "settings.html", "/logo.svg": "logo.svg",
+          **{"/static/" + name: name for name in
+             ("app.css", "theme.js", "shell.js", "i18n.js", "calls.js", "settings.js", "wave.js", "audio-worklet.js")}}
 
 
 def scopes(request):
@@ -33,14 +44,33 @@ def require(r, scope):
         raise Problem("Dieser Schlüssel ist für dieses Ziel gesperrt", 403, "forbidden")
 
 
-def error(p):
-    return {"type": "server_error" if p.status >= 500 else "invalid_request_error",
-            "message": str(p), "code": p.code}
+def request_language(req):
+    return language(req.query.get("lang") or req.headers.get("Accept-Language"))
+
+
+def security_headers(req):
+    # Older Safari versions do not match WebSockets with 'self', so name this host explicitly.
+    host = req.host if re.fullmatch(r"[A-Za-z0-9.:\[\]-]+", req.host) else ""
+    sockets = f" ws://{host} wss://{host}" if host else ""
+    return {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+            "Permissions-Policy": "microphone=(self), camera=()",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; "
+                                       f"img-src 'self'; connect-src 'self'{sockets}; form-action 'self'; "
+                                       "frame-ancestors 'none'; base-uri 'none'"}
+
+
+def http_error(exc):
+    """Give OpenAI clients a JSON body for 404, 405 and 413 as well."""
+    kind = "server_error" if exc.status >= 500 else "invalid_request_error"
+    headers = {"Allow": exc.headers["Allow"]} if "Allow" in exc.headers else None
+    return web.json_response({"error": {"type": kind, "message": exc.reason, "code": "http_error"}},
+                             status=exc.status, headers=headers)
 
 
 @web.middleware
 async def protect(req, handler):
     origin = req.headers.get("Origin")
+    lang = request_language(req)
     try:
         if origin:
             parsed = urlsplit(origin)
@@ -48,40 +78,37 @@ async def protect(req, handler):
                 raise Problem("Ungültige Herkunft. Proxy muss den Host erhalten.", 403)
         result = await handler(req)
     except Problem as p:
-        result = web.json_response({"error": error(p)}, status=p.status)
-    except web.HTTPException:
-        raise
-    except (ValueError, KeyError, TypeError, RecursionError):
-        result = web.json_response({"error": {"message": "Ungültige Anfrage"}}, status=400)
+        result = web.json_response({"error": error_body(p, lang)}, status=p.status)
+    except web.HTTPException as exc:
+        if exc.status < 400:
+            raise
+        result = http_error(exc)
+    except (ValueError, KeyError, TypeError, RecursionError) as exc:
+        # Usually malformed input. The log line keeps a defect in a handler from going unnoticed.
+        log.warning("Anfrage %s %s abgelehnt (%s)", req.method, req.path, type(exc).__name__)
+        result = web.json_response({"error": {"type": "invalid_request_error", "code": "invalid_request",
+                                              "message": translate("Ungültige Anfrage", lang)}}, status=400)
     if not result.prepared:
-        result.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-                               "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-                               "Permissions-Policy": "microphone=(self), camera=()",
-                               "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline' blob:; "
-                               "style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data:; "
-                               "connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'"})
+        result.headers.update(security_headers(req))
+        result.headers.setdefault("Cache-Control", "no-store")
     return result
 
 
 async def obj(req):
     if req.content_type != "application/json":
         raise Problem("application/json erforderlich", 415)
-    value = await req.json()
+    try:
+        value = await req.json()
+    except (ValueError, LookupError, RecursionError) as exc:
+        raise Problem("Ungültiges JSON") from exc
     if not isinstance(value, dict):
         raise Problem("JSON-Objekt erwartet")
     return value
 
 
-async def index(_):
-    return web.FileResponse(ROOT / "web" / "index.html")
-
-
-async def logo(_):
-    return web.FileResponse(ROOT / "web" / "logo.svg")
-
-
-async def settings_page(_):
-    return web.FileResponse(ROOT / "web" / "settings.html")
+async def asset(req):
+    # Revalidate on every load, so an update never mixes old scripts with a new page.
+    return web.FileResponse(ROOT / "web" / ASSETS[req.path], headers={"Cache-Control": "no-cache"})
 
 
 async def settings_api(req):
@@ -92,7 +119,7 @@ async def settings_api(req):
         if req.app[SOCKETS] or req.app[SVC].haru_lock.locked():
             raise Problem("Bitte zuerst laufende Sprachgespräche beenden", 409)
         settings.update(cfg, changes)
-    return web.json_response(settings.describe(cfg))
+    return web.json_response({**settings.describe(cfg), "version": VERSION})
 
 
 async def completions(req):
@@ -124,7 +151,7 @@ async def models(req):
 
 async def status(req):
     require(req, "ui")
-    return web.json_response(await req.app[SVC].status())
+    return web.json_response({**await req.app[SVC].status(), "version": VERSION})
 
 
 async def ask(req):
@@ -179,12 +206,15 @@ async def realtime(req):
     browser = "Authorization" not in req.headers and bool(req.headers.get("Origin"))
     if not browser:
         require(req, model)
-    pool = req.app[SOCKETS]
-    if len(pool) >= 12:
+    lang = request_language(req)
+    pool, pending = req.app[SOCKETS], req.app[PENDING]
+    # Sockets without a verified key have their own small limit. They can neither use up
+    # the call slots nor block an administrator from saving settings.
+    if len(pool) >= MAX_CALLS or (browser and len(pending) >= MAX_PENDING):
         raise Problem("Keine freien Verbindungen", 429)
     ws = web.WebSocketResponse(compress=False, heartbeat=25, max_msg_size=524288, timeout=2)
     await ws.prepare(req)
-    pool.add(ws)
+    (pending if browser else pool).add(ws)
     try:
         if browser:
             first = await ws.receive(timeout=6)
@@ -192,9 +222,13 @@ async def realtime(req):
             roles = req.app[CFG].scopes(item.get("key"))
             if item.get("type") != "bridge.auth" or "ui" not in roles or model not in roles:
                 raise Problem("Ungültiger UI-Schlüssel", 401, "unauthorized")
+            pending.discard(ws)
+            if len(pool) >= MAX_CALLS:
+                raise Problem("Keine freien Verbindungen", 429)
+            pool.add(ws)
         log.info("Anruf gestartet (%s)", model)
         async with asyncio.timeout(3650):
-            await Channel(ws, req.app[SVC], model).run()
+            await Channel(ws, req.app[SVC], model, lang).run()
     except asyncio.CancelledError:
         raise
     except (ConnectionResetError, BrokenPipeError):
@@ -203,8 +237,9 @@ async def realtime(req):
         log.warning("Anruf %s beendet (%s)", model, type(exc).__name__)
         problem = exc if isinstance(exc, Problem) else Problem("Anruf abgebrochen. Dienst und Zeitlimit prüfen.", 502)
         with contextlib.suppress(Exception):
-            await ws.send_json({"type": "error", "error": error(problem)})
+            await ws.send_json({"type": "error", "error": error_body(problem, lang)})
     finally:
+        pending.discard(ws)
         pool.discard(ws)
         await ws.close()
     return ws
@@ -230,16 +265,16 @@ async def lifespan(app):
 
 
 async def closing(app):
-    await asyncio.gather(*(s.close(code=1001) for s in list(app[SOCKETS])), return_exceptions=True)
+    await asyncio.gather(*(s.close(code=1001) for s in [*app[SOCKETS], *app[PENDING]]), return_exceptions=True)
 
 
 def make_app(cfg):
     app = web.Application(client_max_size=9 * 1024 * 1024, middlewares=[protect])
-    app[CFG], app[SOCKETS] = cfg, set()
+    app[CFG], app[SOCKETS], app[PENDING] = cfg, set(), set()
     app.cleanup_ctx.append(lifespan)
     app.on_shutdown.append(closing)
-    app.add_routes([web.get("/", index), web.get("/logo.svg", logo), web.get("/health", health), web.get("/v1/models", models),
-                    web.get("/settings", settings_page), web.get("/admin/settings", settings_api),
+    app.add_routes([*(web.get(path, asset) for path in ASSETS),
+                    web.get("/health", health), web.get("/v1/models", models), web.get("/admin/settings", settings_api),
                     web.put("/admin/settings", settings_api), web.post("/v1/chat/completions", completions),
                     web.get("/api/status", status), web.post("/api/ask", ask), web.get("/v1/realtime", realtime),
                     web.post("/v1/audio/transcriptions", transcribe), web.post("/v1/audio/speech", speech)])
@@ -249,5 +284,6 @@ def make_app(cfg):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     config = settings.load()
+    log.info("VoxBridge %s auf %s:%d", VERSION, config.bind, config.port)
     web.run_app(make_app(config), host=config.bind, port=config.port, access_log=None, shutdown_timeout=4)
 

@@ -10,9 +10,32 @@ concurrency:
   group: validation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  backend:
+  lint:
+    name: Lint and static checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check versions, documentation links and pinned actions
+        run: python scripts/check_project.py
+      - name: Lint Python
+        run: |
+          python -m pip install "$(grep '^ruff==' requirements-dev.txt)"
+          ruff check --output-format github .
+      - name: Lint the setup script
+        run: shellcheck init.sh
+      - name: Check scripts, translations and inline code of the web console
+        run: node --test tests/web.test.mjs
+
+  tests:
+    name: Protocol and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,23 +44,23 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: requirements.txt
-      - name: Install runtime dependencies
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies and Chromium
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m pip install -r requirements.txt
-      - name: Check examples, protocol tests and minimal Compose profile
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Test protocols, settings and a complete browser call
         run: |
-          python scripts/check_project.py
-          sh init.sh
-          docker compose config --quiet
           python -m unittest discover -s tests -v
           python -m unittest voice.test_voice -v
-      - name: Test login, settings and mobile layout
+      - name: Test sign-in, settings, languages and mobile layout on a running gateway
         run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps chromium
+          sh init.sh
+          docker compose config --quiet
           set -a
           . ./.env
           set +a
@@ -49,14 +72,18 @@ jobs:
           python scripts/browser_test.py
       - name: Render documentation with isolated demo data
         run: python scripts/screenshots.py
-      - name: Keep the two documentation screenshots
+      - name: Keep the documentation screenshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: voxbridge-screenshots
           path: docs/screenshots/voxbridge-*.png
           retention-days: 7
           if-no-files-found: error
+
   security:
     uses: ./.github/workflows/security.yml
+
   docker:
+    name: Docker build, smoke test and scan
+    needs: [lint, tests, security]
     uses: ./.github/workflows/docker-build.yml

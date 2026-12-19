@@ -7,7 +7,7 @@ import aiohttp
 from aiohttp import web
 
 from dialogue import ask_haru
-from services import Problem, Turn, DIRECT, TARGETS
+from services import DIRECT, TARGETS, Problem, Turn
 
 FORWARD = frozenset(("messages", "stream", "temperature", "top_p", "max_tokens", "max_completion_tokens",
                      "tools", "tool_choice", "parallel_tool_calls", "stop", "response_format", "stream_options",

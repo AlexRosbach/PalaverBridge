@@ -5,8 +5,8 @@
 | Component | Check | Boundary |
 | --- | --- | --- |
 | VoxBridge | Real HTTP, WebSocket and TCP sockets in the repository tests | Protocol peers use test responses |
-| Browser | Chromium checks both logins, settings persistence, logout and responsive layout | No physical microphone or speaker |
-| Docker Compose | Both images built on a Linux amd64 runner. The CPU worker downloads its model files and runs Piper to Whisper. | No GPU reservation or user-provided model host |
+| Browser | Chromium checks both logins, languages, themes, settings persistence, logout and responsive layout, and runs direct and agent calls with a synthetic microphone | No physical microphone or speaker |
+| Docker Compose | Both images built on Linux amd64 and arm64 runners. The CPU worker downloads its model files and runs Piper to Whisper. | No GPU reservation or user-provided model host |
 | Open WebUI | The upstream realtime call handler from v0.12.0 and main was exercised locally with direct audio and the delegated model flow | Simulated browser, database and model services |
 | OpenClaw | Native OpenAI relay and vLLM-compatible Talk driver code exercised with test audio and two sessions | Simulated backend services and SDK dependencies |
 | Home Assistant | Wyoming discovery, transcription, synthesis, optional handler and REST conversation responses | No real Assist satellite or device actions |

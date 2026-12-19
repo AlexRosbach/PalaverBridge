@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 from aiohttp import ClientSession, WSMsgType, web
 from aiohttp.test_utils import TestServer
 
-from dialogue import ask_haru, FRAME, RATE, SILENCE, ANSWER_FRAMES
+from dialogue import ANSWER_FRAMES, FRAME, RATE, SILENCE, ask_haru
 from services import Config, Problem, Services
 
 TONE = b"\x00\x10" * (FRAME // 2)

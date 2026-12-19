@@ -36,6 +36,8 @@ grep -E '^(ADMIN_API_KEY|UI_API_KEY|BRIDGE_API_KEY)=' .env
 | Telefonieren und Chatten | [localhost:8891](http://127.0.0.1:8891/) | `UI_API_KEY` |
 | Open WebUI auf einem anderen Host | `http://<LAN-IP>:8891/v1` im vertrauenswürdigen Netz | `BRIDGE_API_KEY` |
 
+Oben rechts wechselst du zwischen Deutsch und Englisch sowie zwischen dunklem und hellem Design.
+
 Im Adminbereich kann jeder Anbieter einzeln konfiguriert werden. Bereits gespeicherte Geheimnisse werden nicht zurückgeschickt. Bei einem Serverwechsel den zugehörigen Schlüssel erneut eingeben oder ausdrücklich löschen. Die meisten Änderungen gelten nach dem Speichern sofort. Beende vorher aktive Gespräche.
 
 ## 3. Wer antwortet?

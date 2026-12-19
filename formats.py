@@ -4,7 +4,6 @@ from contextlib import suppress
 
 from services import Problem, wav_bytes
 
-
 _CODECS = {
     # MIME, fixed encoder options. No user-supplied values enter FFmpeg's arguments.
     "mp3": ("audio/mpeg", ("-c:a", "libmp3lame", "-b:a", "80k", "-f", "mp3")),

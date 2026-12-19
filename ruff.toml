@@ -1,0 +1,20 @@
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "ASYNC", "PL", "RUF"]
+ignore = [
+    "E501",     # Long literals and aligned test data stay on one line.
+    "PLR",      # Function size and magic-number limits do not suit protocol code.
+    "ASYNC109", # Timeouts are explicit parameters of small helpers.
+    "ASYNC230", # Only one-time start-up code and tests open files in async functions.
+    "ASYNC240",
+    "PLC0415",  # Optional or heavy modules are imported where they are needed.
+    "C408",     # dict(key=value) is readable for protocol events.
+    "RUF001",   # German interface text and typographic characters are intended.
+    "RUF002",
+    "RUF003",
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["E70", "E74", "B023"]

@@ -1,16 +1,19 @@
 """Static release and documentation checks. No dependencies or network access."""
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from urllib.parse import unquote
 
 root = Path(__file__).resolve().parents[1]
 version = (root / "VERSION").read_text().strip()
 assert re.fullmatch(r"\d+\.\d+\.\d+", version)
-for path in ("compose.yaml", ".github/workflows/docker-build.yml"):
-    text = (root / path).read_text()
-    for name in ("voxbridge", "voxbridge-voice-de"):
-        assert f"local/{name}:{version}" in text, f"Image mismatch in {path}"
+compose = (root / "compose.yaml").read_text()
+for name in ("voxbridge", "voxbridge-voice-de"):
+    assert f"local/{name}:{version}\n" in compose, "Image tag in compose.yaml does not match VERSION"
+# Third-party actions run with repository access, so they are pinned to a commit.
+for workflow in (root / ".github/workflows").glob("*.yml"):
+    for action in re.findall(r"uses: (\S+)", workflow.read_text()):
+        assert action.startswith("./") or re.search(r"@[0-9a-f]{40}$", action), f"Unpinned {action} in {workflow.name}"
 assert f"## {version} " in (root / "CHANGELOG.md").read_text()
 assert f"version-{version}-" in (root / "README.md").read_text()
 for env in (root / ".env.example").read_text().splitlines():

@@ -2,10 +2,10 @@
 import asyncio
 import io
 import json
-from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, patch
 import wave
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from wyoming_server import start_wyoming
 

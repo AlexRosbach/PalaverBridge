@@ -1,0 +1,238 @@
+/* Interface texts. tests/web.test.mjs checks that both languages define the same keys. */
+export const MESSAGES = {
+  de: {
+    tagline: 'Ein Gateway für lokale Sprache und Chat',
+    calls_title: 'Gespräche · VoxBridge', settings_title: 'Einstellungen · VoxBridge',
+    nav_main: 'Hauptnavigation', nav_voice: 'Sprache', nav_admin: 'Administration',
+    nav_calls: 'Gespräche', nav_settings: 'Einstellungen',
+    services: 'Dienste', services_active: 'Dienste aktiv', active_count: '{n} aktiv', inactive_count: '{n} inaktiv',
+    menu_open: 'Menü öffnen', menu_close: 'Menü schließen', report_bug: 'Fehler melden',
+    switch_language: 'Switch to English', to_light: 'Helles Design', to_dark: 'Dunkles Design',
+    refresh: 'Status aktualisieren', logout: 'Abmelden',
+    access_key: 'Zugangsschlüssel', admin_key: 'Admin-Schlüssel', connect: 'Verbinden', sign_in: 'Anmelden',
+    show_key: 'Schlüssel anzeigen', hide_key: 'Schlüssel verbergen',
+    calls_login: 'Sprachgespräche und Textanfragen', settings_login: 'Sprachdienste, Modelle und Agenten verwalten',
+    calls_key_hint: 'Verwende den UI_API_KEY aus der Datei .env.',
+    admin_key_hint: 'Verwende den ADMIN_API_KEY aus der Datei .env.',
+    key_memory: 'Der Schlüssel bleibt nur bis zum Abmelden oder Neuladen im Arbeitsspeicher.',
+    go_settings: 'Zu den Einstellungen', go_calls: 'Zu den Gesprächen',
+    http_plain: 'HTTP überträgt deine Schlüssel unverschlüsselt. Nutze HTTPS oder einen SSH-Tunnel mit localhost.',
+
+    choose_target: 'Gesprächspartner wählen', start_call: 'Gespräch starten', end_call: 'Beenden',
+    mic_mute: 'Mikrofon stummschalten', mic_unmute: 'Mikrofon einschalten',
+    history: 'Gesprächsverlauf', clear: 'Verlauf leeren', send: 'Nachricht senden', you: 'Du',
+    empty_chat: 'Starte ein Gespräch oder schreibe eine Nachricht.', empty_call: 'Starte ein Gespräch. Der Text erscheint hier.',
+    message_to: 'Nachricht an {name}', target_down: '{name} ist nicht verfügbar',
+    st_connecting: 'Verbindung wird aufgebaut …', st_muted: 'Mikrofon aus', st_speaking: 'Spricht',
+    st_waiting: 'Antwort wird vorbereitet …', st_listening: 'Hört zu', st_down: 'Nicht verfügbar',
+    st_occupied: 'Haru ist gerade belegt', st_text_only: 'Nur Text', st_no_mic: 'Mikrofon nicht verfügbar', st_ready: 'Bereit',
+    d_down: 'Prüfe den Dienst und aktualisiere oben den Status.',
+    d_occupied: 'Warte, bis das andere Gespräch endet, und aktualisiere oben den Status.',
+    d_insecure: 'Für das Mikrofon brauchst du HTTPS oder localhost.',
+    d_no_mic: 'Für Sprachgespräche brauchst du einen Browser mit AudioWorklet und Mikrofonzugriff.',
+    d_no_voice: 'Die Sprachein- oder -ausgabe ist noch nicht eingerichtet.',
+    d_agent: 'Deine Anfragen gehen direkt an {name}. Dort freigegebene Aktionen können ausgeführt werden.',
+    d_haru: 'Haru antwortet selbst. Für Aufgaben wählst du oben einen Dienst aus.',
+    e_key_rejected: 'Zugangsschlüssel abgelehnt. Bitte prüfe den UI_API_KEY.',
+    e_request: 'Anfrage fehlgeschlagen (HTTP {status}).',
+    e_timeout: 'Zeitüberschreitung. Prüfe den Status, bevor du den Auftrag erneut sendest.',
+    e_unreachable: 'VoxBridge ist nicht erreichbar.', e_bad_status: 'Der Server liefert keinen gültigen Status.',
+    e_no_text: 'Der Dienst hat keine Textantwort geliefert.', e_call_ended: 'VoxBridge hat das Gespräch beendet.',
+    e_transcription: 'Die Aufnahme konnte nicht transkribiert werden.',
+    e_answer: 'Die Antwort konnte nicht abgeschlossen werden.',
+    e_mic_ended: 'Der Mikrofonzugriff wurde beendet.', e_audio_stopped: 'Die Audioverarbeitung wurde unterbrochen.',
+    e_no_reply: 'VoxBridge antwortet nicht.', e_closed: 'Verbindung beendet. Du kannst ein neues Gespräch starten.',
+    e_socket: 'WebSocket-Verbindung fehlgeschlagen. Prüfe den Reverse Proxy.',
+    e_bad_audio: 'Ungültige Audioantwort von VoxBridge.', e_buffer: 'Der Audiopuffer ist voll.',
+    e_slow: 'Die Verbindung ist zu langsam für Live-Audio.',
+    e_mic_denied: 'Bitte erlaube den Mikrofonzugriff im Browser.', e_mic_missing: 'Kein Mikrofon gefunden.',
+    e_audio_start: 'Die Audioverbindung konnte nicht gestartet werden.',
+
+    settings_intro: 'Verbinde Sprachdienste, Modelle und Agenten. Änderungen gelten sofort nach dem Speichern.',
+    fact_gateway: 'Gateway', fact_wyoming: 'Wyoming', fact_targets: 'Konfigurierte Ziele', off: 'Aus',
+    settings_area: 'Einstellungsbereich',
+    s_external: 'Extern', s_local: 'Lokal', s_on: 'Eingerichtet', s_off: 'Inaktiv',
+    key_note: 'Leere Schlüsselfelder behalten den gespeicherten Wert. Anmeldeschlüssel wie UI_API_KEY und ADMIN_API_KEY änderst du in der Datei .env.',
+    range: 'Bereich {min} bis {max}.', delete_key: 'Gespeicherten Schlüssel löschen',
+    key_stored: 'Gespeichert · zum Ersetzen eingeben', key_none: 'Kein Schlüssel gespeichert',
+    address_changed: 'Neue Adresse gewählt. Gib den Schlüssel erneut ein oder markiere ihn zum Löschen.',
+    no_changes: 'Keine Änderungen', one_change: '1 Änderung', n_changes: '{n} Änderungen',
+    discard: 'Verwerfen', save: 'Speichern', saving: 'Speichert …', saved: 'Einstellungen gespeichert.',
+    confirm_logout: 'Ungespeicherte Änderungen verwerfen und abmelden?', check_address: 'Prüfe die Dienstadresse.',
+    e_admin_rejected: 'Zugriff abgelehnt. Bitte verwende den separaten ADMIN_API_KEY.',
+    e_save_unknown: 'Speichern nicht bestätigt. Bitte lade die Seite neu und prüfe die Werte.',
+    e_connect: 'Verbindung fehlgeschlagen. Prüfe die Adresse und den Zugangsschlüssel.',
+
+    g_haru: 'Haru', g_voice: 'Sprachdienst', g_stt: 'Sprache zu Text', g_tts: 'Text zu Sprache', g_llm: 'Sprachmodell',
+    g_hermes: 'Hermes', g_openclaw: 'OpenClaw', g_homeassistant: 'Home Assistant',
+    i_haru: 'Direkte Gespräche über speech.cpp. Haru antwortet selbst und führt keine Agentenaufträge aus.',
+    i_voice: 'Das Compose-Profil „voice“ stellt lokale Spracherkennung und Sprachausgabe auf Deutsch bereit. Beide lassen sich auch einzeln mit externen Diensten verbinden.',
+    i_stt: 'Optionaler OpenAI-kompatibler Dienst für die Transkription. Wenn du eine URL angibst, erhält dieser Dienst die Sprachaufnahmen.',
+    i_tts: 'Optionaler OpenAI-kompatibler Dienst für die Sprachausgabe. Wenn du eine URL angibst, erhält dieser Dienst die Antworttexte.',
+    i_llm: 'Verbinde ein eigenes Modell über eine OpenAI-kompatible Chat-API. Die Kontextgröße bleibt am Modellserver eingestellt.',
+    i_hermes: 'Anfragen gehen an den API-Server des Hermes-Agenten. Die Adresse der Weboberfläche ist dafür ungeeignet.',
+    i_openclaw: 'OpenClaw benötigt einen aktivierten Chat-Completions-Endpunkt. Der ausgewählte Agent arbeitet mit seinen eigenen Berechtigungen.',
+    i_homeassistant: 'Sende Sprachbefehle an den gewünschten Konversationsagenten. Dieser kann Aktionen mit den dort erteilten Rechten ausführen.',
+
+    HARU_WS_URL: 'WebSocket-Adresse', HARU_WS_URL_tip: 'Leeren deaktiviert Haru. Der Dienst muss vom Gateway aus erreichbar sein.',
+    HARU_MAX_SECONDS: 'Gesprächsdauer in Sekunden', HARU_MAX_SECONDS_tip: 'Kürzere Gespräche senken den Speicherbedarf.',
+    HARU_RMS: 'Lautstärkeschwelle für Harus Antworten', HARU_RMS_tip: 'Ein niedrigerer Wert erkennt leisere Signale.',
+    VOICE_URL: 'Lokale API-Basis-URL', VOICE_URL_tip: 'Inklusive /v1. Diese Adresse gilt für alle Sprachfunktionen ohne eigene Basis-URL.',
+    VOICE_TOKEN: 'Schlüssel des lokalen Sprachdienstes', VOICE_TOKEN_tip: 'Muss mit VOICE_TOKEN im Sprachdienst übereinstimmen.',
+    VAD_RMS: 'Sprachschwelle für Agentenanfragen', VAD_RMS_tip: 'Höhere Werte unterdrücken mehr Hintergrundgeräusche, können aber leise Wörter abschneiden.',
+    STT_BASE_URL: 'API-Basis-URL', STT_BASE_URL_tip: 'Leer lassen für den lokalen Sprachdienst. Der Pfad /audio/transcriptions wird automatisch ergänzt.',
+    STT_API_KEY: 'API-Schlüssel', STT_API_KEY_tip: 'Nur falls der Anbieter einen Schlüssel verlangt.',
+    STT_MODEL: 'Transkriptionsmodell', STT_MODEL_tip: 'Modellkennung beim externen Dienst.',
+    TTS_BASE_URL: 'API-Basis-URL', TTS_BASE_URL_tip: 'Leer lassen für den lokalen Sprachdienst. Der Pfad /audio/speech wird automatisch ergänzt.',
+    TTS_API_KEY: 'API-Schlüssel', TTS_API_KEY_tip: 'Nur falls der Anbieter einen Schlüssel verlangt.',
+    TTS_MODEL: 'Sprachmodell', TTS_MODEL_tip: 'Modellkennung beim externen Dienst.',
+    TTS_VOICE: 'Stimme', TTS_VOICE_tip: 'Name oder Kennung der Stimme beim externen Dienst.',
+    LLM_BASE_URL: 'API-Basis-URL', LLM_BASE_URL_tip: 'Mit /v1, ohne /chat/completions. Leeren deaktiviert das Ziel.',
+    LLM_MODEL: 'Modellkennung', LLM_MODEL_tip: 'Genauer Modellname aus der Modellliste des Servers. URL und Kennung aktivieren das Ziel.',
+    LLM_API_KEY: 'API-Schlüssel', LLM_API_KEY_tip: 'Optional bei einem Server ohne Authentifizierung.',
+    HERMES_BASE_URL: 'API-Basis-URL', HERMES_BASE_URL_tip: 'Inklusive /v1. Leeren deaktiviert das Ziel.',
+    HERMES_MODEL: 'Modellkennung', HERMES_MODEL_tip: 'Verwende die vom Hermes-API-Server angebotene Kennung.',
+    HERMES_API_KEY: 'API-Schlüssel', HERMES_API_KEY_tip: 'Der Schlüssel bestimmt, welchen Zugriff das Gateway erhält.',
+    OPENCLAW_BASE_URL: 'API-Basis-URL', OPENCLAW_BASE_URL_tip: 'Inklusive /v1. Leeren deaktiviert das Ziel.',
+    OPENCLAW_MODEL: 'Agentenkennung', OPENCLAW_MODEL_tip: 'Für den Hauptagenten üblicherweise openclaw:main.',
+    OPENCLAW_API_KEY: 'Gateway-Token', OPENCLAW_API_KEY_tip: 'Verwende das Zugriffstoken deines OpenClaw-Gateways.',
+    HA_URL: 'Home-Assistant-Adresse', HA_URL_tip: 'Nur die Basisadresse, ohne /v1 oder /api. Leeren deaktiviert das Ziel.',
+    HA_TOKEN: 'Langzeit-Zugriffstoken', HA_TOKEN_tip: 'Verwende ein eigenes Konto mit den benötigten Rechten.',
+    HA_LANGUAGE: 'Sprache', HA_LANGUAGE_tip: 'Sprachcode, zum Beispiel de.',
+    HA_AGENT_ID: 'Konversationsagent', HA_AGENT_ID_tip: 'Entitäts-ID des Konversationsagenten in Home Assistant.',
+  },
+  en: {
+    tagline: 'One gateway for local voice and chat',
+    calls_title: 'Calls · VoxBridge', settings_title: 'Settings · VoxBridge',
+    nav_main: 'Main navigation', nav_voice: 'Voice', nav_admin: 'Administration',
+    nav_calls: 'Calls', nav_settings: 'Settings',
+    services: 'Services', services_active: 'services active', active_count: '{n} active', inactive_count: '{n} inactive',
+    menu_open: 'Open menu', menu_close: 'Close menu', report_bug: 'Report a bug',
+    switch_language: 'Auf Deutsch umschalten', to_light: 'Switch to light mode', to_dark: 'Switch to dark mode',
+    refresh: 'Refresh status', logout: 'Sign out',
+    access_key: 'Access key', admin_key: 'Admin key', connect: 'Connect', sign_in: 'Sign in',
+    show_key: 'Show key', hide_key: 'Hide key',
+    calls_login: 'Voice calls and text requests', settings_login: 'Manage speech services, models and agents',
+    calls_key_hint: 'Use the UI_API_KEY from the .env file.',
+    admin_key_hint: 'Use the ADMIN_API_KEY from the .env file.',
+    key_memory: 'The key stays in memory only until you sign out or reload.',
+    go_settings: 'Go to settings', go_calls: 'Go to calls',
+    http_plain: 'HTTP sends your keys unencrypted. Use HTTPS or an SSH tunnel with localhost.',
+
+    choose_target: 'Choose who answers', start_call: 'Start call', end_call: 'End call',
+    mic_mute: 'Mute microphone', mic_unmute: 'Unmute microphone',
+    history: 'Conversation', clear: 'Clear conversation', send: 'Send message', you: 'You',
+    empty_chat: 'Start a call or write a message.', empty_call: 'Start a call. The text appears here.',
+    message_to: 'Message {name}', target_down: '{name} is not available',
+    st_connecting: 'Connecting …', st_muted: 'Microphone off', st_speaking: 'Speaking',
+    st_waiting: 'Preparing the answer …', st_listening: 'Listening', st_down: 'Not available',
+    st_occupied: 'Haru is busy', st_text_only: 'Text only', st_no_mic: 'Microphone not available', st_ready: 'Ready',
+    d_down: 'Check the service and refresh the status above.',
+    d_occupied: 'Wait until the other call ends and refresh the status above.',
+    d_insecure: 'The microphone requires HTTPS or localhost.',
+    d_no_mic: 'Voice calls require a browser with AudioWorklet and microphone access.',
+    d_no_voice: 'Speech recognition or synthesis is not configured yet.',
+    d_agent: 'Your requests go directly to {name}. Actions allowed there can be executed.',
+    d_haru: 'Haru answers on its own. Select a service above for tasks.',
+    e_key_rejected: 'Access key rejected. Check the UI_API_KEY.',
+    e_request: 'Request failed (HTTP {status}).',
+    e_timeout: 'Request timed out. Check the status before sending it again.',
+    e_unreachable: 'VoxBridge is unreachable.', e_bad_status: 'The server returned no valid status.',
+    e_no_text: 'The service returned no text.', e_call_ended: 'VoxBridge ended the call.',
+    e_transcription: 'The recording could not be transcribed.',
+    e_answer: 'The answer could not be completed.',
+    e_mic_ended: 'Microphone access ended.', e_audio_stopped: 'Audio processing was interrupted.',
+    e_no_reply: 'VoxBridge does not respond.', e_closed: 'Connection closed. You can start a new call.',
+    e_socket: 'WebSocket connection failed. Check the reverse proxy.',
+    e_bad_audio: 'Invalid audio response from VoxBridge.', e_buffer: 'The audio buffer is full.',
+    e_slow: 'The connection is too slow for live audio.',
+    e_mic_denied: 'Allow microphone access in the browser.', e_mic_missing: 'No microphone found.',
+    e_audio_start: 'The audio connection could not be started.',
+
+    settings_intro: 'Connect speech services, models and agents. Changes apply as soon as you save them.',
+    fact_gateway: 'Gateway', fact_wyoming: 'Wyoming', fact_targets: 'Configured targets', off: 'Off',
+    settings_area: 'Settings area',
+    s_external: 'External', s_local: 'Local', s_on: 'Configured', s_off: 'Inactive',
+    key_note: 'Empty key fields keep the stored value. Change sign-in keys such as UI_API_KEY and ADMIN_API_KEY in the .env file.',
+    range: 'Range {min} to {max}.', delete_key: 'Delete the stored key',
+    key_stored: 'Stored · type to replace', key_none: 'No key stored',
+    address_changed: 'New address selected. Enter the key again or mark it for deletion.',
+    no_changes: 'No changes', one_change: '1 change', n_changes: '{n} changes',
+    discard: 'Discard', save: 'Save', saving: 'Saving …', saved: 'Settings saved.',
+    confirm_logout: 'Discard unsaved changes and sign out?', check_address: 'Check the service address.',
+    e_admin_rejected: 'Access denied. Use the separate ADMIN_API_KEY.',
+    e_save_unknown: 'Saving was not confirmed. Reload the page and check the values.',
+    e_connect: 'Connection failed. Check the address and the access key.',
+
+    g_haru: 'Haru', g_voice: 'Speech service', g_stt: 'Speech to text', g_tts: 'Text to speech', g_llm: 'Language model',
+    g_hermes: 'Hermes', g_openclaw: 'OpenClaw', g_homeassistant: 'Home Assistant',
+    i_haru: 'Direct calls through speech.cpp. Haru answers on its own and does not run agent tasks.',
+    i_voice: 'The “voice” Compose profile provides local speech recognition and synthesis in German. Each can also be connected to an external service.',
+    i_stt: 'Optional OpenAI-compatible transcription service. If you enter a URL, this service receives the recordings.',
+    i_tts: 'Optional OpenAI-compatible speech synthesis service. If you enter a URL, this service receives the answer texts.',
+    i_llm: 'Connect your own model through an OpenAI-compatible chat API. The context size remains configured on the model server.',
+    i_hermes: 'Requests go to the API server of the Hermes agent. The address of its web interface does not work here.',
+    i_openclaw: 'OpenClaw needs an enabled chat completions endpoint. The selected agent works with its own permissions.',
+    i_homeassistant: 'Send voice commands to the selected conversation agent. It can run actions with the permissions granted there.',
+
+    HARU_WS_URL: 'WebSocket address', HARU_WS_URL_tip: 'Clear it to disable Haru. The gateway must be able to reach the service.',
+    HARU_MAX_SECONDS: 'Call duration in seconds', HARU_MAX_SECONDS_tip: 'Shorter calls need less memory.',
+    HARU_RMS: 'Volume threshold for Haru’s answers', HARU_RMS_tip: 'A lower value detects quieter signals.',
+    VOICE_URL: 'Local API base URL', VOICE_URL_tip: 'Including /v1. Used for every speech function without its own base URL.',
+    VOICE_TOKEN: 'Key of the local speech service', VOICE_TOKEN_tip: 'Must match VOICE_TOKEN in the speech service.',
+    VAD_RMS: 'Speech threshold for agent requests', VAD_RMS_tip: 'Higher values suppress more background noise but can cut off quiet words.',
+    STT_BASE_URL: 'API base URL', STT_BASE_URL_tip: 'Leave empty for the local speech service. The path /audio/transcriptions is added automatically.',
+    STT_API_KEY: 'API key', STT_API_KEY_tip: 'Only if the provider requires a key.',
+    STT_MODEL: 'Transcription model', STT_MODEL_tip: 'Model ID at the external service.',
+    TTS_BASE_URL: 'API base URL', TTS_BASE_URL_tip: 'Leave empty for the local speech service. The path /audio/speech is added automatically.',
+    TTS_API_KEY: 'API key', TTS_API_KEY_tip: 'Only if the provider requires a key.',
+    TTS_MODEL: 'Speech model', TTS_MODEL_tip: 'Model ID at the external service.',
+    TTS_VOICE: 'Voice', TTS_VOICE_tip: 'Name or ID of the voice at the external service.',
+    LLM_BASE_URL: 'API base URL', LLM_BASE_URL_tip: 'With /v1, without /chat/completions. Clear it to disable the target.',
+    LLM_MODEL: 'Model ID', LLM_MODEL_tip: 'Exact name from the model list of the server. URL and ID enable the target.',
+    LLM_API_KEY: 'API key', LLM_API_KEY_tip: 'Optional for a server without authentication.',
+    HERMES_BASE_URL: 'API base URL', HERMES_BASE_URL_tip: 'Including /v1. Clear it to disable the target.',
+    HERMES_MODEL: 'Model ID', HERMES_MODEL_tip: 'Use the ID offered by the Hermes API server.',
+    HERMES_API_KEY: 'API key', HERMES_API_KEY_tip: 'The key determines which access the gateway receives.',
+    OPENCLAW_BASE_URL: 'API base URL', OPENCLAW_BASE_URL_tip: 'Including /v1. Clear it to disable the target.',
+    OPENCLAW_MODEL: 'Agent ID', OPENCLAW_MODEL_tip: 'Usually openclaw:main for the main agent.',
+    OPENCLAW_API_KEY: 'Gateway token', OPENCLAW_API_KEY_tip: 'Use the access token of your OpenClaw gateway.',
+    HA_URL: 'Home Assistant address', HA_URL_tip: 'Base address only, without /v1 or /api. Clear it to disable the target.',
+    HA_TOKEN: 'Long-lived access token', HA_TOKEN_tip: 'Use a dedicated account with the required permissions.',
+    HA_LANGUAGE: 'Language', HA_LANGUAGE_tip: 'Language code, for example de.',
+    HA_AGENT_ID: 'Conversation agent', HA_AGENT_ID_tip: 'Entity ID of the conversation agent in Home Assistant.',
+  },
+}
+
+const listeners = []
+let current = globalThis.document?.documentElement.lang === 'en' ? 'en' : 'de'
+
+export const language = () => current
+export const onLanguage = listener => { listeners.push(listener) }
+
+export function t(key, values = {}) {
+  const text = MESSAGES[current][key]
+  if (text === undefined) throw Error('Missing text: ' + key)
+  return text.replace(/\{(\w+)\}/g, (_, name) => values[name])
+}
+
+/* data-i18n sets the text. data-i18n-label sets both the tooltip and the accessible name. */
+export function translatePage(root = document) {
+  for (const node of root.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n)
+  for (const node of root.querySelectorAll('[data-i18n-label]')) label(node, node.dataset.i18nLabel)
+  for (const node of root.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria))
+}
+
+export function label(node, key) {
+  node.dataset.i18nLabel = key
+  node.title = t(key)
+  node.setAttribute('aria-label', t(key))
+}
+
+export function setLanguage(value) {
+  current = value === 'en' ? 'en' : 'de'
+  document.documentElement.lang = current
+  try { localStorage.setItem('voxbridge-lang', current) } catch { /* optional */ }
+  translatePage()
+  for (const listener of listeners) listener()
+}

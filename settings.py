@@ -1,10 +1,10 @@
 """VoxBridge runtime settings. No filesystem paths or frontend keys are editable."""
 import json
 import os
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
-from services import Config, Problem, DIRECT, DELEGATE
+from services import DELEGATE, DIRECT, Config, Problem
 
 DEFAULTS = {
     "HARU_WS_URL": "ws://127.0.0.1:8890/v1/dialogue", "HARU_MAX_SECONDS": "600",

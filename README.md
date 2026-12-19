@@ -9,6 +9,7 @@
 ### Self-hosted speech, realtime calls and agent connections
 
 [![Version](https://img.shields.io/badge/version-0.1.0-6366f1)](CHANGELOG.md)
+[![Python](https://img.shields.io/badge/Python-3.12-0ea5e9)](Dockerfile)
 [![PR validation](https://github.com/AlexRosbach/VoxBridge/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/AlexRosbach/VoxBridge/actions/workflows/pr-validation.yml)
 [![Deployment](https://img.shields.io/badge/Docker-Compose-0ea5e9)](compose.yaml)
 [![Status](https://img.shields.io/badge/repository-private-22c55e)](SECURITY.md)
@@ -38,15 +39,21 @@ VoxBridge connects the voice interfaces you already use to local services. Selec
 - Talk directly to Haru through speech.cpp, with one live session at a time. No agent receives that audio.
 - Let Open WebUI delegate a transcript to its selected chat model. Its existing chat settings continue to apply.
 - Talk to a configured chat model, Hermes, OpenClaw or Home Assistant. For these conversations, speech recognition, text processing and playback happen in turns.
-- Use the German mobile web console for microphone calls and text requests. Open **Settings** to manage endpoints and provider credentials. Installing a client extension is unnecessary.
+- Use the responsive web console in German or English, with a dark and a light theme, for microphone calls and text requests. Open **Settings** to manage endpoints and provider credentials. Installing a client extension is unnecessary.
 
 ## Product Screenshots
 
-The call console and the settings page below use isolated demonstration data. No personal recordings, addresses or credentials are displayed.
+The screenshots below use isolated demonstration data and documentation IP ranges. No personal recordings, addresses or credentials are displayed.
 
-| Voice calls | Provider settings |
+| Voice calls and text | Provider settings |
 | --- | --- |
-| ![VoxBridge voice console](docs/screenshots/voxbridge-calls.png) | ![VoxBridge chat provider configuration](docs/screenshots/voxbridge-settings.png) |
+| ![VoxBridge call console with a Home Assistant conversation](docs/screenshots/voxbridge-calls.png) | ![VoxBridge chat provider configuration](docs/screenshots/voxbridge-settings.png) |
+
+| Light theme in German | Sign-in |
+| --- | --- |
+| ![VoxBridge call console in the light theme](docs/screenshots/voxbridge-light.png) | ![VoxBridge sign-in](docs/screenshots/voxbridge-login.png) |
+
+<p align="center"><img src="docs/screenshots/voxbridge-mobile.png" alt="VoxBridge on a phone" width="260"></p>
 
 ## Quick Start
 
@@ -69,7 +76,7 @@ This creates a restricted `.env` and binds HTTP to loopback. Use `sh init.sh --l
 
 ### 2. Connect a provider
 
-Open [the settings page](http://127.0.0.1:8891/settings) on the host or through a tunnel. Retrieve `ADMIN_API_KEY` from the local `.env`. Choose **Sprachmodell** and enter an OpenAI-compatible base URL ending in `/v1` and its exact model ID. If using the speech.cpp default, keep `ws://127.0.0.1:8890/v1/dialogue`. Clear this value to disable Haru.
+Open [the settings page](http://127.0.0.1:8891/settings) on the host or through a tunnel. Retrieve `ADMIN_API_KEY` from the local `.env`. Choose **Language model** (German: **Sprachmodell**) and enter an OpenAI-compatible base URL ending in `/v1` and its exact model ID. If using the speech.cpp default, keep `ws://127.0.0.1:8890/v1/dialogue`. Clear this value to disable Haru.
 
 Open [the call console](http://127.0.0.1:8891/) with `UI_API_KEY`. Microphone access requires HTTPS or localhost. See [deployment and updates](docs/Operations.md) for private LAN access, reverse proxying, storage and migration.
 
@@ -99,15 +106,17 @@ Run the second command once the voice worker is healthy. For a short test call u
 
 ## Docker Images
 
-Compose builds `local/voxbridge` and `local/voxbridge-voice-de` from this repository. Images are tagged to match [VERSION](VERSION). CI validates the builds on Linux amd64. No registry login or public image is required.
+Compose builds `local/voxbridge` and `local/voxbridge-voice-de` from this repository. Images are tagged to match [VERSION](VERSION). CI builds, tests and scans both images natively on Linux amd64 and arm64. Images are not published yet, so no registry login is required.
 
 ## Development
 
 ```bash
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python scripts/check_project.py
+ruff check .
+node --test tests/web.test.mjs
 python -m unittest discover -s tests -v
 python -m unittest voice.test_voice -v
 ```

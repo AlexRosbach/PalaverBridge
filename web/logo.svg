@@ -1,10 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="VoxBridge">
- <defs>
-  <linearGradient id="l" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#292249"/><stop offset="1" stop-color="#100e20"/></linearGradient>
-  <linearGradient id="v"><stop stop-color="#b999ff"/><stop offset="1" stop-color="#65f0d7"/></linearGradient>
- </defs>
- <rect x="1" y="1" width="94" height="94" rx="26" fill="url(#l)" stroke="#443c68" stroke-width="2"/>
- <g fill="none" stroke="url(#v)" stroke-linecap="round" stroke-width="6">
-  <path d="M17 43v11m12-23v34m13-45v56m13-36v16m13-28v40m12-26v12"/>
- </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="VoxBridge">
+  <defs>
+    <linearGradient id="voice" x1="14" y1="0" x2="50" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#a5b4fc"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#1a1d2e" stroke="#2d3152" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="24.5" stroke="#6366f1" stroke-width="0.8" stroke-opacity="0.35"/>
+  <g stroke="url(#voice)" stroke-width="3.6" stroke-linecap="round">
+    <path d="M15 29v6M21.8 24v16M28.6 17v30M35.4 26v12M42.2 21v22M49 28v8"/>
+  </g>
+  <circle cx="51.5" cy="17.2" r="2.4" fill="#22c55e"/>
+  <circle cx="51.5" cy="17.2" r="4" stroke="#22c55e" stroke-width="0.6" stroke-opacity="0.4"/>
 </svg>

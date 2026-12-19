@@ -4,27 +4,53 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Builds, tests and scans only. No registry login and no publication, see docs/Development.md.
 jobs:
-  compose:
-    runs-on: ubuntu-24.04
+  images:
+    name: Images / ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      ARCH: ${{ matrix.arch }}
+      VOXBRIDGE_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Validate release metadata and both Compose profiles
+      - name: Validate release metadata and the Compose profiles
+        id: version
         run: |
+          python3 scripts/check_project.py
           sh init.sh --voice --wyoming
           docker compose config --quiet
-          python scripts/check_project.py
-      - name: Build both images and run isolated tests
+          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Build both images and run the isolated tests
         run: docker compose build --pull
+      - name: Verify architecture, revision and removed build tools
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for name in voxbridge voxbridge-voice-de; do
+            image="local/$name:$VERSION"
+            test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$VOXBRIDGE_COMMIT"
+            docker run --rm --network none --entrypoint python "$image" -c \
+              'import importlib.util as u; assert not u.find_spec("pip") and not u.find_spec("ensurepip")'
+          done
       - name: Start and verify the actual Whisper and Piper models
         run: |
           docker compose up -d --wait --wait-timeout 600
           docker compose exec -T bridge python probe.py --voice
           docker compose exec -T -e VOICE_TEST_MODELS=1 voice python -m unittest test_voice -v
-      - name: Check health and settings storage across restart
+      - name: Check health and settings storage across a restart
         run: |
           docker compose exec -T bridge python -c "import os; assert os.geteuid() and os.access('/data', os.W_OK)"
           docker compose restart bridge
@@ -33,22 +59,36 @@ jobs:
       - name: Review recent service output on failure
         if: failure()
         run: docker compose logs --tail=80 --no-color
-      - name: Stop temporary Compose stack
+      - name: Stop the temporary Compose stack
         if: always()
         run: docker compose down -v
-      - name: Scan VoxBridge for fixable HIGH and CRITICAL vulnerabilities
+      - name: Scan the gateway for fixable HIGH and CRITICAL vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: local/voxbridge:0.1.0
+          image-ref: local/voxbridge:${{ steps.version.outputs.version }}
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-      - name: Scan CPU voice worker
+      - name: Scan the CPU voice worker
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: local/voxbridge-voice-de:0.1.0
+          image-ref: local/voxbridge-voice-de:${{ steps.version.outputs.version }}
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+      - name: Create the software bills of materials
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom"
+          for name in voxbridge voxbridge-voice-de; do
+            trivy image --quiet --format cyclonedx --output "$RUNNER_TEMP/sbom/$name-$ARCH.json" "local/$name:$VERSION"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.arch }}
+          path: ${{ runner.temp }}/sbom/
+          if-no-files-found: error
+          retention-days: 14

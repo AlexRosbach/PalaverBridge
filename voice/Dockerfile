@@ -10,8 +10,15 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: -r requirements.txt \
     && pip check \
+    && python -m pip uninstall -y --disable-pip-version-check --root-user-action=ignore pip \
+    && rm -rf "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/ensurepip" \
     && python -c "from faster_whisper import WhisperModel; from piper_tts import PiperVoice; import av, aiohttp"
 COPY service.py test_voice.py ./
+ARG VOXBRIDGE_COMMIT=unknown
+LABEL org.opencontainers.image.title="VoxBridge voice worker" \
+      org.opencontainers.image.description="Local German speech recognition and synthesis for VoxBridge" \
+      org.opencontainers.image.source="https://github.com/AlexRosbach/VoxBridge" \
+      org.opencontainers.image.revision=$VOXBRIDGE_COMMIT
 USER 10001:10001
 RUN python -m unittest -v test_voice.py
 HEALTHCHECK --interval=30s --timeout=4s --start-period=10m --retries=3 \

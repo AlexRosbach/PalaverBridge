@@ -1,7 +1,10 @@
 name: voxbridge
 services:
   bridge:
-    build: .
+    build:
+      context: .
+      args:
+        VOXBRIDGE_COMMIT: ${VOXBRIDGE_COMMIT:-unknown}
     image: local/voxbridge:0.1.0
     network_mode: host
     init: true
@@ -61,7 +64,10 @@ services:
       HA_LANGUAGE: ${HA_LANGUAGE:-de}
   voice:
     profiles: [voice]
-    build: ./voice
+    build:
+      context: ./voice
+      args:
+        VOXBRIDGE_COMMIT: ${VOXBRIDGE_COMMIT:-unknown}
     image: local/voxbridge-voice-de:0.1.0
     network_mode: host
     init: true

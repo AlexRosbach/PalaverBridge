@@ -1,14 +1,14 @@
 """Integration tests for runtime settings and scoped HTTP gateways."""
 import asyncio
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
+import test_bridge as t
 from aiohttp import FormData, web
 from aiohttp.test_utils import TestServer
 
 import settings
-import test_bridge as t
 
 ADMIN = "ADMIN_API_KEY"
 LLM = "LLM_TARGET_KEY"
