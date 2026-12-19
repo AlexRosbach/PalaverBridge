@@ -52,8 +52,8 @@ while IFS= read -r line; do
 done < .env.example > "$tmp"
 ln "$tmp" .env
 echo "Created .env (mode 600). API: http://$ip:8891/v1"
-echo "Settings: http://$ip:8891/settings"
+echo "Console: http://$ip:8891/settings (choose a password within 60 minutes after the start)"
 if [ -n "$wyoming" ]; then echo "Wyoming without authentication: $ip:10300. Allow only Home Assistant to connect."; fi
-echo "Check the address before you start. The access keys are only in .env."
+echo "Check the address before you start. The keys for other programs are in .env."
 echo "Start with: docker compose up -d --build"
 

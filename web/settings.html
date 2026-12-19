@@ -13,32 +13,7 @@
 </head>
 <body>
 <noscript>PalaverBridge benötigt JavaScript. PalaverBridge requires JavaScript.</noscript>
-<div id="auth" class="auth">
-  <div class="auth-tools"></div>
-  <svg class="auth-rings" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="45"/><circle cx="100" cy="100" r="20"/><path d="M5 100h190M100 5v190"/></svg>
-  <div class="auth-panel">
-    <div class="auth-brand">
-      <img src="/logo.svg" alt="">
-      <h1>PalaverBridge</h1>
-      <p data-i18n="tagline"></p>
-      <p data-i18n="settings_login"></p>
-    </div>
-    <form id="login" class="card auth-card" autocomplete="off">
-      <div>
-        <label for="key" data-i18n="admin_key"></label>
-        <div class="secret">
-          <input id="key" class="input" type="password" placeholder="ADMIN_API_KEY" required maxlength="8192" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="keyHelp">
-          <button id="show" type="button" class="icon-button" aria-pressed="false" data-i18n-label="show_key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></button>
-        </div>
-      </div>
-      <button id="enter" class="btn btn-primary" data-i18n="sign_in"></button>
-      <p id="keyHelp" class="hint small"><span data-i18n="admin_key_hint"></span> <span data-i18n="key_memory"></span></p>
-    </form>
-    <p id="loginError" class="alert error" role="alert" hidden></p>
-    <p id="insecure" class="alert warn" data-i18n="http_plain" hidden></p>
-    <p class="auth-foot"><a href="/" data-i18n="go_calls"></a></p>
-  </div>
-</div>
+<div id="auth" class="auth" hidden></div>
 
 <div id="app" class="shell" hidden>
   <div id="backdrop" class="backdrop"></div>
@@ -70,6 +45,7 @@
           </div>
         </div>
       </form>
+      <form id="passwordForm"></form>
     </main>
   </div>
 </div>

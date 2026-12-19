@@ -11,11 +11,12 @@ The containers use the host network, run as UID 10001 and have a read-only root 
 | speech.cpp | `127.0.0.1:8890` | Your own server for Haru, optional |
 | Wyoming | off, port 10300 | Home Assistant only, no authentication |
 | Volume `bridge_state` | `/data/settings.json` | Saved settings and upstream keys in plain text, mode 0600 |
+| | `/data/auth.json` | Salted hash of the console password, mode 0600 |
 | Volume `speech_models` | `/models` | Downloaded speech models, replaceable |
 
 ## HTTPS
 
-Use a reverse proxy with a trusted certificate and an internal hostname. In Nginx Proxy Manager, forward to the host address and port 8891 and enable WebSockets. The proxy must preserve the Host and Authorization headers. For a custom Nginx location:
+Use a reverse proxy with a trusted certificate and an internal hostname. In Nginx Proxy Manager, forward to the host address and port 8891 and enable WebSockets. The proxy must preserve the Host and Authorization headers and set `X-Forwarded-Proto`, so that the session cookie is only sent over HTTPS. For a custom Nginx location:
 
 ```nginx
 proxy_http_version 1.1;
@@ -65,6 +66,6 @@ done
 docker compose up -d
 ```
 
-`.env`, keys and API routes stay the same. Check the settings page, then delete the old volumes with `docker volume rm voxbridge_bridge_state voxbridge_speech_models`.
+`.env`, keys and API routes stay the same. Open the console, choose the new password and check the settings, then delete the old volumes with `docker volume rm voxbridge_bridge_state voxbridge_speech_models`.
 
 In Home Assistant, reload the Wyoming integration and select the PalaverBridge services and voice again in each assistant.

@@ -14,6 +14,7 @@ export const ICONS = {
   hermes: 'm3 6 18-3-7 18-3-8-8-7ZM11 13 21 3',
   openclaw: 'M9 4a5 5 0 1 0-5 8l2 5 6 4 6-4 2-5a5 5 0 1 0-5-8l3 3-4 2v3h-4V9L6 7Zm3 8v9',
   homeassistant: 'm3 11 9-8 9 8v9H3zm9 9v-6l-4-3m4 5 4-4',
+  access: 'M6 10V8a6 6 0 0 1 12 0v2M5 10h14v11H5Zm7 4v3',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
   gear: 'M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   menu: 'M4 6h16M4 12h16M4 18h16',
@@ -83,8 +84,6 @@ export function mountShell(page) {
       document.dispatchEvent(new Event('themechange'))
     }
   }
-  bindKeyToggle()
-  $('insecure').hidden = window.isSecureContext
   translatePage()
   drawTools()
 }
@@ -96,16 +95,6 @@ function drawTools() {
     button.innerHTML = icon(light ? 'moon' : 'sun')
     label(button, light ? 'to_dark' : 'to_light')
   }
-}
-
-function bindKeyToggle() {
-  $('show').onclick = () => hideKey($('key').type === 'text')
-}
-
-export function hideKey(hidden = true) {
-  $('key').type = hidden ? 'password' : 'text'
-  $('show').setAttribute('aria-pressed', String(!hidden))
-  label($('show'), hidden ? 'show_key' : 'hide_key')
 }
 
 /* Show either the sign-in card or the application. */

@@ -51,8 +51,10 @@ class BrowserCallTest(unittest.IsolatedAsyncioTestCase):
         # A CSP violation is reported on the console.
         self.page.on("console", lambda msg: self.errors.append(msg.text) if msg.type == "error" else None)
         await self.page.goto(str(self.client.make_url("/")))
-        await self.page.fill("#key", t.TOKENS[t.UI])
-        await self.page.click("#connect")
+        # A new installation asks for a password first.
+        await self.page.fill("#password", "test-password")
+        await self.page.fill("#repeat", "test-password")
+        await self.page.click("#enter")
 
     async def test_calls(self):
         from playwright.async_api import expect

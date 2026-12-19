@@ -15,8 +15,10 @@ The base URL is `http://127.0.0.1:8891/v1` on the host itself. Send `Authorizati
 | `OPENCLAW_TARGET_KEY` | `openclaw` | One OpenClaw agent |
 | `HA_TARGET_KEY` | `homeassistant` | One Home Assistant Conversation endpoint |
 | `HARU_TARGET_KEY` | `haru-4b` | Experimental text questions only |
-| `UI_API_KEY` | all targets | Web console: calls, text questions and status |
-| `ADMIN_API_KEY` | none | Read and change service settings |
+| `UI_API_KEY` | all targets | Scripts that need status and every target, such as `probe.py` |
+| `ADMIN_API_KEY` | none | Scripts that read or change service settings |
+
+The web console uses a password and a session cookie instead. The routes under `/api/session`, `/api/setup`, `/api/login`, `/api/logout` and `/api/password` belong to it and can change at any time.
 
 ## OpenAI-compatible routes
 
@@ -60,7 +62,7 @@ Wait for `session.created`. Send `session.update` with supported PCM formats and
 
 ## Other interfaces
 
-- `GET /health` checks the process. `GET /api/status` requires the UI key. Configured agents are listed without sending them commands.
+- `GET /health` checks the process. `GET /api/status` requires `UI_API_KEY` or a console session. Configured agents are listed without sending them commands.
 - `POST /api/ask` takes `{"target":"hermes","text":"Wie spät ist es?"}` and returns `{"answer":"…"}`. Allowed targets depend on the key. `haru` uses TTS to play a short text question to speech.cpp and collects the generated text. This experimental path requires speech synthesis and allows 400 characters, 30 seconds of question audio and up to 20 seconds of reply audio. It can miss or truncate answers. No home control or stored conversation.
 - `GET /admin/settings` returns public field values and names of configured secrets. `PUT /admin/settings` accepts `{"values":{"VAD_RMS":"430"}}`. Send only the changed fields, as strings. Clear a saved credential with an explicit empty string. HTTP 409 indicates an active call.
 - Wyoming uses TCP 10300 independently of HTTP. See [Home Assistant](clients/home-assistant.md) for access controls, model discovery and Assist selection.

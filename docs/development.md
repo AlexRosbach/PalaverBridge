@@ -19,7 +19,7 @@ python -m unittest voice.test_voice -v
 
 The tests use real local HTTP, WebSocket and Wyoming connections with simulated services, and real FFmpeg codecs. `tests/test_browser.py` makes complete calls in Chromium with a synthetic microphone. It is skipped without Playwright. Tests that need PyAV or the speech models are skipped outside the voice container.
 
-`scripts/browser_test.py` changes a setting on a running gateway and restores it. Use a test instance.
+`scripts/browser_test.py` sets a password and changes settings on a running gateway. Use a fresh test instance.
 
 To test the real speech models:
 

@@ -57,7 +57,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python -m unittest voice.test_voice -v
-      - name: Test sign-in, settings, languages and mobile layout on a running gateway
+      - name: Test first setup, sign-in, settings, languages and mobile layout
         run: |
           sh init.sh
           docker compose config --quiet

@@ -6,14 +6,15 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from aiohttp import ClientSession, ClientTimeout, DummyCookieJar, WSMsgType, web
+from aiohttp import ClientSession, ClientTimeout, DummyCookieJar, web
 
 import settings
+from auth import COOKIE, SESSION_SECONDS, Auth
 from formats import FORMATS, encode
 from gateway import ask_text, chat
 from messages import error_body, language, translate
-from realtime import Channel, unpack
-from services import DELEGATE, DIRECT, TARGETS, Config, Problem, Services
+from realtime import Channel
+from services import DELEGATE, DIRECT, SCOPE, TARGETS, Config, Problem, Services
 from version import VERSION
 
 log = logging.getLogger("bridge")
@@ -21,25 +22,28 @@ ROOT = Path(__file__).parent
 CFG = web.AppKey("settings", Config)
 SVC = web.AppKey("services", Services)
 SOCKETS = web.AppKey("sockets", set)
-PENDING = web.AppKey("pending", set)
+AUTH = web.AppKey("auth", Auth)
 MODELS = (DIRECT, DELEGATE, *TARGETS)
 MAX_CALLS = 12
-MAX_PENDING = 8
+SESSION_SCOPES = frozenset(SCOPE["UI_API_KEY"] | SCOPE["ADMIN_API_KEY"])
 # The only files served to a browser. Nothing is resolved from a request path.
 ASSETS = {"/": "index.html", "/settings": "settings.html", "/logo.svg": "logo.svg",
           **{"/static/" + name: name for name in
-             ("app.css", "theme.js", "shell.js", "i18n.js", "calls.js", "settings.js", "wave.js", "audio-worklet.js")}}
+             ("app.css", "theme.js", "shell.js", "session.js", "i18n.js", "calls.js", "settings.js", "wave.js", "audio-worklet.js")}}
 
 
 def scopes(request):
-    auth = request.headers.get("Authorization", "")
-    return request.app[CFG].scopes(auth[7:] if auth[:7].lower() == "bearer " else "")
+    auth = request.headers.get("Authorization")
+    if auth is not None:
+        return request.app[CFG].scopes(auth[7:] if auth[:7].lower() == "bearer " else "")
+    # The middleware rejects foreign origins, so other sites cannot use the cookie.
+    return SESSION_SCOPES if request.app[AUTH].valid(request.cookies.get(COOKIE)) else frozenset()
 
 
 def require(r, scope):
     roles = scopes(r)
     if not roles:
-        raise Problem("Zugriffsschlüssel fehlt oder ist falsch", 401, "unauthorized")
+        raise Problem("Anmeldung erforderlich oder Schlüssel ungültig", 401, "unauthorized")
     if scope not in roles:
         raise Problem("Dieser Schlüssel ist für dieses Ziel gesperrt", 403, "forbidden")
 
@@ -109,6 +113,50 @@ async def obj(req):
 async def asset(req):
     # Revalidate on every load, so an update never mixes old scripts with a new page.
     return web.FileResponse(ROOT / "web" / ASSETS[req.path], headers={"Cache-Control": "no-cache"})
+
+
+def signed_in(req):
+    """Answer with a fresh session cookie."""
+    https = req.secure or req.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https"
+    response = web.json_response({"authenticated": True})
+    response.set_cookie(COOKIE, req.app[AUTH].create_session(), max_age=SESSION_SECONDS, path="/",
+                        httponly=True, samesite="Strict", secure=https)
+    return response
+
+
+async def session(req):
+    auth = req.app[AUTH]
+    return web.json_response({"configured": auth.configured, "setup_open": auth.setup_open,
+                              "authenticated": auth.valid(req.cookies.get(COOKIE))})
+
+
+async def setup(req):
+    await req.app[AUTH].setup((await obj(req)).get("password"))
+    log.info("Passwort für die Oberfläche festgelegt")
+    return signed_in(req)
+
+
+async def login(req):
+    await req.app[AUTH].login((await obj(req)).get("password"), req.remote)
+    return signed_in(req)
+
+
+async def logout(req):
+    await obj(req)
+    req.app[AUTH].end_session(req.cookies.get(COOKIE))
+    response = web.json_response({"authenticated": False})
+    response.del_cookie(COOKIE, path="/")
+    return response
+
+
+async def change_password(req):
+    require(req, "admin")
+    data = await obj(req)
+    if req.app[SOCKETS]:
+        raise Problem("Bitte zuerst laufende Sprachgespräche beenden", 409)
+    # Storing a new password ends every session, including stolen ones.
+    await req.app[AUTH].change(data.get("current"), data.get("password"), req.remote)
+    return signed_in(req)
 
 
 async def settings_api(req):
@@ -203,29 +251,15 @@ async def realtime(req):
         model = DIRECT
     if model not in MODELS:
         raise Problem("Unbekanntes Echtzeitmodell", 400, "model_not_found")
-    browser = "Authorization" not in req.headers and bool(req.headers.get("Origin"))
-    if not browser:
-        require(req, model)
+    require(req, model)
     lang = request_language(req)
-    pool, pending = req.app[SOCKETS], req.app[PENDING]
-    # Sockets without a verified key have their own small limit. They can neither use up
-    # the call slots nor block an administrator from saving settings.
-    if len(pool) >= MAX_CALLS or (browser and len(pending) >= MAX_PENDING):
+    pool = req.app[SOCKETS]
+    if len(pool) >= MAX_CALLS:
         raise Problem("Keine freien Verbindungen", 429)
     ws = web.WebSocketResponse(compress=False, heartbeat=25, max_msg_size=524288, timeout=2)
     await ws.prepare(req)
-    (pending if browser else pool).add(ws)
+    pool.add(ws)
     try:
-        if browser:
-            first = await ws.receive(timeout=6)
-            item = unpack(first.data) if first.type == WSMsgType.TEXT else {}
-            roles = req.app[CFG].scopes(item.get("key"))
-            if item.get("type") != "bridge.auth" or "ui" not in roles or model not in roles:
-                raise Problem("Ungültiger UI-Schlüssel", 401, "unauthorized")
-            pending.discard(ws)
-            if len(pool) >= MAX_CALLS:
-                raise Problem("Keine freien Verbindungen", 429)
-            pool.add(ws)
         log.info("Anruf gestartet (%s)", model)
         async with asyncio.timeout(3650):
             await Channel(ws, req.app[SVC], model, lang).run()
@@ -239,7 +273,6 @@ async def realtime(req):
         with contextlib.suppress(Exception):
             await ws.send_json({"type": "error", "error": error_body(problem, lang)})
     finally:
-        pending.discard(ws)
         pool.discard(ws)
         await ws.close()
     return ws
@@ -265,18 +298,20 @@ async def lifespan(app):
 
 
 async def closing(app):
-    await asyncio.gather(*(s.close(code=1001) for s in [*app[SOCKETS], *app[PENDING]]), return_exceptions=True)
+    await asyncio.gather(*(s.close(code=1001) for s in list(app[SOCKETS])), return_exceptions=True)
 
 
 def make_app(cfg):
     app = web.Application(client_max_size=9 * 1024 * 1024, middlewares=[protect])
-    app[CFG], app[SOCKETS], app[PENDING] = cfg, set(), set()
+    app[CFG], app[SOCKETS], app[AUTH] = cfg, set(), Auth(cfg.source.get("SETTINGS_PATH"))
     app.cleanup_ctx.append(lifespan)
     app.on_shutdown.append(closing)
     app.add_routes([*(web.get(path, asset) for path in ASSETS),
                     web.get("/health", health), web.get("/v1/models", models), web.get("/admin/settings", settings_api),
                     web.put("/admin/settings", settings_api), web.post("/v1/chat/completions", completions),
-                    web.get("/api/status", status), web.post("/api/ask", ask), web.get("/v1/realtime", realtime),
+                    web.get("/api/status", status), web.post("/api/ask", ask),
+                    web.get("/api/session", session), web.post("/api/setup", setup), web.post("/api/login", login),
+                    web.post("/api/logout", logout), web.post("/api/password", change_password), web.get("/v1/realtime", realtime),
                     web.post("/v1/audio/transcriptions", transcribe), web.post("/v1/audio/speech", speech)])
     return app
 

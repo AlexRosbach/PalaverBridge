@@ -8,7 +8,13 @@ User-facing changes are grouped by release.
 
 - VoxBridge is now called PalaverBridge. Existing installations need [a few steps once](docs/operations.md#moving-from-voxbridge), because Compose, the images and the Home Assistant services have new names. Keys and API routes stay the same.
 - PalaverBridge is available under the MIT License.
-- The documentation is reorganized under `docs/` in English, with a German quick start.
+- The documentation is reorganized under `docs/` in English, with a German quick start and a [guide for Haru-4B](docs/haru.md).
+
+### Sign-in
+
+- Choose a password on the first visit instead of copying keys from `.env`. One sign-in covers calls and settings for 7 days.
+- Change the password under **Settings → Access**, or reset it with `reset_password.py`.
+- After an update from an earlier version, open the console once and choose a password. `UI_API_KEY` and `ADMIN_API_KEY` only work for scripts now.
 
 ### Voice and chat
 
@@ -32,7 +38,7 @@ User-facing changes are grouped by release.
 
 - Keep a call open when speech recognition, an agent or speech synthesis fails for one turn. The caller sees the reason and can speak again. Failed requests are never repeated automatically.
 - Listen again after a client discards a transcript. Previously the microphone stayed ignored for the rest of the call.
-- Limit browser connections without a verified key separately. They can no longer use up the call slots or block saving settings.
+- Refuse browser calls without a valid session before they use a call slot.
 - Serve scripts and styles as files under a Content Security Policy without inline code.
 - Return JSON error bodies with security headers for unknown routes, wrong methods and oversized uploads.
 - Reject undecodable authorization headers in the voice worker with HTTP 401 instead of an internal error.

@@ -35,7 +35,7 @@ PalaverBridge connects the voice interfaces you already use to services on your 
 
 ### Choose who answers
 
-- **Haru** holds a live conversation through speech.cpp. No agent receives that audio.
+- **Haru** holds a live conversation through speech.cpp. No agent receives that audio. [Run Haru-4B on your own server](docs/haru.md).
 - **Your chat model** answers through any OpenAI-compatible API, or through the model selected in Open WebUI.
 - **Hermes, OpenClaw or Home Assistant** answer with the tools and permissions you granted there.
 
@@ -54,9 +54,9 @@ The screenshots use demonstration data and documentation IP ranges.
 | --- | --- |
 | ![Call console with a Home Assistant conversation](docs/screenshots/palaverbridge-calls.png) | ![Chat provider configuration](docs/screenshots/palaverbridge-settings.png) |
 
-| Light theme in German | Sign-in |
+| Light theme in German | First setup |
 | --- | --- |
-| ![Call console in the light theme](docs/screenshots/palaverbridge-light.png) | ![Sign-in page](docs/screenshots/palaverbridge-login.png) |
+| ![Call console in the light theme](docs/screenshots/palaverbridge-light.png) | ![First setup with a new password](docs/screenshots/palaverbridge-setup.png) |
 
 <p align="center"><img src="docs/screenshots/palaverbridge-mobile.png" alt="PalaverBridge on a phone" width="260"></p>
 
@@ -71,7 +71,7 @@ sh init.sh --voice
 docker compose up -d --build
 ```
 
-Open <http://127.0.0.1:8891/settings> and sign in with `ADMIN_API_KEY` from the new `.env` file. After you connected a service, start talking at <http://127.0.0.1:8891/> with `UI_API_KEY`.
+Open <http://127.0.0.1:8891/settings> and choose a password within 60 minutes. Connect a service, then start talking under **Calls**. The same password covers both pages.
 
 The [installation guide](docs/installation.md) covers access from other devices, the first call and troubleshooting.
 

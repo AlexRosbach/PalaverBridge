@@ -32,22 +32,23 @@ ssh -NT -L 127.0.0.1:8891:127.0.0.1:8891 user@host
 
 If PalaverBridge listens on the LAN address, put that address after the first port instead of `127.0.0.1`.
 
-| Page | Address | Key from `.env` |
-| --- | --- | --- |
-| Settings | <http://127.0.0.1:8891/settings> | `ADMIN_API_KEY` |
-| Calls | <http://127.0.0.1:8891/> | `UI_API_KEY` |
+Open <http://127.0.0.1:8891/settings> and choose a password with at least 8 characters. It covers the settings and the calls, and you stay signed in for 7 days or until the container restarts.
 
-Show the keys on the host, in a private terminal:
+> [!IMPORTANT]
+> Whoever opens a new installation first chooses the password, so do this right after the start. After 60 minutes the setup closes. `docker compose restart bridge` opens it again.
+
+You can change the password under **Settings → Access**. If you forgot it, remove it and choose a new one. The settings are kept:
 
 ```bash
-grep -E '^(ADMIN|UI)_API_KEY=' .env
+docker compose exec bridge python reset_password.py
+docker compose restart bridge
 ```
 
 ## 3. Connect a service
 
 Open the settings and fill in at least one target. Changes apply when you save them. End active calls first.
 
-- **Haru:** The default is a speech.cpp server at `ws://127.0.0.1:8890/v1/dialogue`. Clear the address if you do not use it.
+- **Haru:** [Install Haru-4B](haru.md) on this or another server. The default address is `ws://127.0.0.1:8890/v1/dialogue`. Clear it if you do not use Haru.
 - **Language model:** Enter the base URL of an OpenAI-compatible API including `/v1`, and the exact model ID. `curl -fsS http://127.0.0.1:11434/v1/models` lists the IDs of a server on the same host. A voice call remembers up to eight question and answer pairs.
 - **Hermes, OpenClaw, Home Assistant:** Enter the address and key of the service. It only receives requests while it is selected.
 - **Speech to text, text to speech:** Leave both empty to use the local speech service.
@@ -71,7 +72,9 @@ A passed test does not prove error-free recognition. Try names, numbers and nega
 | Problem | Check |
 | --- | --- |
 | Connection refused | The address must be reachable from the gateway. Inside another container, `127.0.0.1` means that container. |
-| 401 or 403 | Use the key for exactly this target. A proxy must preserve the Host and Authorization headers. |
+| The setup has expired | `docker compose restart bridge`, then reload the page within 60 minutes |
+| Too many failed attempts | Wait 15 minutes, or restart the container |
+| 401 or 403 in another program | Use the key for exactly this target. A proxy must preserve the Host and Authorization headers. |
 | No microphone | HTTPS or localhost, browser permission, WebSocket forwarding in the proxy |
 | Haru is busy | End the other call. Check speech.cpp and port 8890. |
 | Text works, speech does not | `docker compose ps` and `docker compose logs --tail=80 voice`. External synthesis must return mono 16-bit WAV. |

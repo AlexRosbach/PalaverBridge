@@ -1,6 +1,7 @@
 /* Administration. Stored secrets never reach the browser, only their names do. */
-import {language, onLanguage, t} from './i18n.js'
-import {$, drawServices, hideKey, icon, mountShell, showApp} from './shell.js'
+import {onLanguage, t} from './i18n.js'
+import {api, checkSession, failure, mountSession, passwordProblem, signOut} from './session.js'
+import {$, drawServices, icon, mountShell, showApp} from './shell.js'
 
 const SECRET = 'secret'
 // [group, model alias reported by the gateway, [key, placeholder or SECRET, min, max]...]
@@ -16,7 +17,7 @@ const GROUPS = [
 ]
 const MODELS = GROUPS.map(([, model]) => model).filter(Boolean)
 
-let token = '', config = null, pending = null, active = 0, dirty = 0
+let config = null, pending = null, active = 0, dirty = 0
 const fields = new Map(), panels = []
 
 function add(tag, parent, {text, i18n, className, ...properties} = {}) {
@@ -85,9 +86,58 @@ GROUPS.forEach(([id, , ...specs], index) => {
   panels.push({tab, panel, badge})
 })
 
+/* The password is not part of the configuration. It has its own form and its own request. */
+function buildAccess() {
+  const tab = add('button', $('nav'), {type: 'button', onclick: () => select(GROUPS.length)})
+  tab.innerHTML = icon('access')
+  add('span', tab, {i18n: 'g_access'})
+  const panel = add('section', $('cards'), {id: 'section-access', className: 'card section-card'})
+  tab.setAttribute('aria-controls', panel.id)
+  add('h2', add('div', panel, {className: 'section-head'}), {i18n: 'g_access'})
+  add('p', panel, {i18n: 'i_access', className: 'hint'})
+  const grid = add('div', panel, {className: 'fields'})
+  for (const [id, key, autocomplete] of [['currentPassword', 'password_current', 'current-password'],
+    ['newPassword', 'password_new', 'new-password'], ['newPasswordRepeat', 'password_repeat', 'new-password']]) {
+    const box = add('div', grid, {className: 'field'})
+    add('label', box, {htmlFor: id, i18n: key})
+    const input = add('input', box, {id, className: 'input', type: 'password', autocomplete, maxLength: 256})
+    input.setAttribute('form', 'passwordForm')
+  }
+  const button = add('button', add('div', panel, {className: 'password-actions'}),
+    {id: 'changePassword', i18n: 'change_password', className: 'btn btn-primary'})
+  button.setAttribute('form', 'passwordForm')
+  panels.push({tab, panel})
+}
+
+buildAccess()
+
+async function changePassword(event) {
+  event.preventDefault()
+  const [current, next, repeat] = ['currentPassword', 'newPassword', 'newPasswordRepeat'].map(id => $(id).value)
+  const problem = passwordProblem(next, repeat)
+  if (problem) return showMessage(t(problem))
+  $('changePassword').disabled = true
+  showMessage()
+  try {
+    const answer = await api('/api/password', {data: {current, password: next}})
+    if (answer.ok) {
+      $('passwordForm').reset()
+      showMessage('', t('password_changed'))
+    } else if (answer.status === 401) {
+      close()
+      checkSession(t('e_session'))
+    } else {
+      showMessage(failure(answer))
+    }
+  } catch {
+    showMessage(t('e_unreachable'))
+  } finally {
+    $('changePassword').disabled = false
+  }
+}
+
 function showMessage(error = '', saved = '') {
-  const inApp = !!config
-  for (const [id, text] of [['error', inApp ? error : ''], ['loginError', inApp ? '' : error], ['saved', saved]]) {
+  for (const [id, text] of [['error', error], ['saved', saved]]) {
     $(id).textContent = text
     $(id).hidden = !text
   }
@@ -158,16 +208,12 @@ function restore() {
       remove.parentElement.hidden = !config?.secrets.includes(key)
     }
   }
-  $('key').value = ''
-  hideKey()
-  showApp(!!config)
   select(active)
   changed()
   draw()
 }
 
 function lock(value) {
-  $('enter').disabled = $('key').disabled = value
   for (const {input, secret, remove} of fields.values()) {
     input.disabled = value || !!remove?.checked
     if (secret) remove.disabled = value
@@ -175,46 +221,50 @@ function lock(value) {
   drawCount()
 }
 
-function signOut() {
+function close() {
   pending?.abort()
   pending = null
-  token = ''
   config = null
   active = 0
+  $('passwordForm').reset()
   lock(false)
   restore()
+  showApp(false)
 }
 
-async function request(key, values) {
+async function logout() {
+  if (dirty && !confirm(t('confirm_logout'))) return
+  close()
+  await signOut()
+  checkSession()
+}
+
+async function request(values) {
   if (pending) return
   const current = pending = new AbortController()
   const timer = setTimeout(() => current.abort(), 20000)
+  showApp(true)
   lock(true)
   showMessage()
   try {
-    const response = await fetch('/admin/settings', {
-      method: values ? 'PUT' : 'GET', signal: current.signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
-      headers: {Authorization: 'Bearer ' + key, 'Accept-Language': language(),
-        ...(values ? {'Content-Type': 'application/json'} : {})},
-      body: values ? JSON.stringify({values}) : undefined,
-    })
-    const result = await response.json().catch(() => ({}))
+    const answer = await api('/admin/settings', values ? {method: 'PUT', data: {values}, signal: current.signal}
+      : {signal: current.signal})
     if (pending !== current) return
-    if (response.status === 401 || response.status === 403) {
-      signOut()
-      showMessage(t('e_admin_rejected'))
-    } else if (!response.ok) {
-      showMessage(result.error?.message || t('e_request', {status: response.status}))
+    const result = answer.result
+    if (answer.status === 401) {
+      close()
+      checkSession(t('e_session'))
+    } else if (!answer.ok) {
+      showMessage(failure(answer))
     } else if (!result.values || !Array.isArray(result.secrets) || !Array.isArray(result.models)) {
       showMessage(t('e_bad_status'))
     } else {
-      token = key
       config = result
       restore()
       if (values) showMessage('', t('saved'))
     }
   } catch {
-    if (pending === current) showMessage(t(values ? 'e_save_unknown' : 'e_connect'))
+    if (pending === current) showMessage(t(values ? 'e_save_unknown' : 'e_unreachable'))
   } finally {
     clearTimeout(timer)
     if (pending === current) {
@@ -255,24 +305,21 @@ function submit(event) {
       return
     }
   }
-  request(token, diff())
+  request(diff())
 }
 
+mountSession(() => request())
 mountShell('/settings')
 onLanguage(() => { showMessage(); draw() })
-$('login').onsubmit = event => {
-  event.preventDefault()
-  const key = $('key').value.trim()
-  if (key) request(key)
-}
 $('panel').onsubmit = submit
 $('reset').onclick = restore
-$('logout').onclick = () => { if (!dirty || confirm(t('confirm_logout'))) signOut() }
+$('passwordForm').onsubmit = changePassword
+$('logout').onclick = logout
 window.addEventListener('beforeunload', event => {
   if (dirty) {
     event.preventDefault()
     event.returnValue = true
   }
 })
-window.addEventListener('pagehide', signOut)
-signOut()
+restore()
+checkSession()

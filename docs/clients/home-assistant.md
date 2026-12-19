@@ -36,7 +36,7 @@ Run `docker compose up -d --build` and wait until `docker compose ps` reports th
 
 ### Haru as a conversation agent
 
-This experimental option needs a speech.cpp server with Haru. Set `WYOMING_DIALOGUE=1`, run `docker compose up -d`, reload the integration and select **PalaverBridge Haru** in a separate assistant. It was checked against Home Assistant 2026.12.2.
+This experimental option needs a [Haru server](../haru.md). Set `WYOMING_DIALOGUE=1`, run `docker compose up -d`, reload the integration and select **PalaverBridge Haru** in a separate assistant. It was checked against Home Assistant 2026.12.2.
 
 Haru answers single questions of up to 400 characters, without history and without access to devices. The answer takes clearly longer than in a live call and is read by the selected voice. For a real conversation, use the console.
 
@@ -61,7 +61,7 @@ Two optional packages forward a question from a satellite to PalaverBridge. Each
 
 Anyone near the satellite can say these sentences. Connect a Hermes profile with read-only tools if possible.
 
-1. For Haru, run speech.cpp and the [speech service](../speech.md). For Hermes, set up the [Hermes connection](hermes.md#call-hermes-from-palaverbridge).
+1. For Haru, run a [Haru server](../haru.md) and the [speech service](../speech.md). For Hermes, set up the [Hermes connection](hermes.md#call-hermes-from-palaverbridge).
 2. Copy the package next to `configuration.yaml`. Replace `assist_satellite.bitte_ersetzen` with the entity ID of your satellite.
 3. Add the HTTPS address and the needed keys to `secrets.yaml`. Keep the word `Bearer`.
 

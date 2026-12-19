@@ -10,6 +10,7 @@ LABELS = {"Spracherkennung": "Speech recognition", "Sprachausgabe": "Speech synt
 EN = {
     "Agent noch nicht eingerichtet": "Agent is not configured yet",
     "Anruf abgebrochen. Dienst und Zeitlimit prüfen.": "Call aborted. Check the service and the time limit.",
+    "Anmeldung erforderlich oder Schlüssel ungültig": "Sign-in required or invalid key",
     "Antwort zu groß": "Response too large",
     "Audioausgabe zu groß.": "Audio output too large.",
     "Audioausgabe zu langsam": "Audio output too slow",
@@ -20,7 +21,14 @@ EN = {
     "Ausgabeformat muss mp3, wav, pcm, opus, flac oder aac sein.":
         "Output format must be mp3, wav, pcm, opus, flac or aac.",
     "Bitte zuerst laufende Sprachgespräche beenden": "End active voice calls first",
+    "Das Passwort ist bereits festgelegt": "The password is already set",
+    "Das Passwort ist falsch": "Wrong password",
+    "Das Passwort konnte nicht gespeichert werden. Datenvolume prüfen.":
+        "The password could not be saved. Check the data volume.",
+    "Das Passwort muss 8 bis 256 Zeichen lang sein": "The password must have 8 to 256 characters",
     "Das gewählte Ziel erwartet zum Schluss eine Nutzernachricht": "The selected target expects a final user message",
+    "Die Ersteinrichtung ist abgelaufen. Container bridge neu starten und innerhalb von 60 Minuten abschließen.":
+        "The first setup has expired. Restart the bridge container and finish it within 60 minutes.",
     "Die Frage an Haru muss 1 bis 400 Zeichen lang sein": "A question for Haru must have 1 to 400 characters",
     "Die gesprochene Frage ist länger als 30 Sekunden": "The spoken question is longer than 30 seconds",
     "Dieser Schlüssel ist für dieses Ziel gesperrt": "This key may not access this target",
@@ -94,7 +102,6 @@ EN = {
     "Ungültige Transkription": "Invalid transcription",
     "Ungültiger Schlüssel": "Invalid key",
     "Ungültiger Schlüssel für {}": "Invalid key for {}",
-    "Ungültiger UI-Schlüssel": "Invalid UI key",
     "Ungültiger Wert für {}": "Invalid value for {}",
     "Ungültiges Chat-Ergebnis": "Invalid chat result",
     "Ungültiges JSON": "Invalid JSON",
@@ -107,9 +114,10 @@ EN = {
     "Ziel geändert. Bitte {} erneut eingeben oder den Schlüssel bewusst löschen.":
         "Destination changed. Enter {} again or explicitly delete the key.",
     "Ziel noch nicht eingerichtet": "Target is not configured yet",
+    "Zu viele Fehlversuche. Bitte in {} Minuten erneut versuchen.":
+        "Too many failed attempts. Try again in {} minutes.",
     "Zu viele gleichzeitige Aufträge": "Too many concurrent requests",
     "Zu viele offene Anfragen": "Too many open requests",
-    "Zugriffsschlüssel fehlt oder ist falsch": "Access key missing or wrong",
     "application/json erforderlich": "application/json required",
     "multipart/form-data mit file erwartet": "Expected multipart/form-data with a file",
     "openwebui benötigt einen Open-WebUI-Anruf": "openwebui requires a call from Open WebUI",

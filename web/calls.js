@@ -1,13 +1,14 @@
-/* Voice calls and text requests. The key lives only in this module's memory. */
+/* Voice calls and text requests. */
 import {language, label, onLanguage, t} from './i18n.js'
-import {$, drawServices, hideKey, icon, mountShell, showApp} from './shell.js'
+import {api, checkSession, failure, mountSession, signOut} from './session.js'
+import {$, drawServices, icon, mountShell, showApp} from './shell.js'
 import {startWave} from './wave.js'
 
 const NAMES = {haru: 'Haru', llm: 'LLM', hermes: 'Hermes', openclaw: 'OpenClaw', homeassistant: 'Home Assistant'}
 const secure = window.isSecureContext
 const hasMic = secure && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.AudioContext
 
-let token = '', status = null, target = 'haru', run = null, controller = null, asking = false
+let status = null, target = 'haru', run = null, controller = null, asking = false
 let wave = null
 
 const choices = Object.entries(NAMES).map(([id, name]) => {
@@ -24,10 +25,8 @@ const choices = Object.entries(NAMES).map(([id, name]) => {
 const available = id => !!(id === 'haru' ? status?.haru : status?.targets?.[id])
 
 function notice(message = '') {
-  for (const id of ['note', 'loginNote']) {
-    $(id).textContent = message
-    $(id).hidden = !message
-  }
+  $('note').textContent = message
+  $('note').hidden = !message
 }
 
 function resetHistory() {
@@ -79,10 +78,8 @@ function describe(ready, occupied, chat) {
 
 function draw() {
   document.title = t('calls_title')
-  const busy = !!(run || controller)
-  $('connect').disabled = $('key').disabled = busy
-  showApp(!!status)
   if (!status) return
+  const busy = !!(run || controller)
   const name = NAMES[target], chat = target !== 'haru', ready = available(target)
   const occupied = !chat && status.busy && !run
   const canTalk = !!(ready && !occupied && (!chat || status.voice) && hasMic)
@@ -117,25 +114,19 @@ function draw() {
   wave.active = !!run
 }
 
-async function request(path, key, data) {
+async function request(path, data) {
   const current = controller = new AbortController()
   const timer = setTimeout(() => current.abort(), data ? 125000 : 18000)
   draw()
   try {
-    const response = await fetch(path, {
-      method: data ? 'POST' : 'GET', signal: current.signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
-      headers: {Authorization: 'Bearer ' + key, 'Accept-Language': language(),
-        ...(data ? {'Content-Type': 'application/json'} : {})},
-      body: data ? JSON.stringify(data) : undefined,
-    })
-    const result = await response.json().catch(() => ({}))
+    const answer = await api(path, {data, signal: current.signal})
     if (controller !== current) return null
-    if (response.ok) return result
-    if (response.status === 401 || response.status === 403) {
-      logout()
-      notice(t('e_key_rejected'))
+    if (answer.ok) return answer.result
+    if (answer.status === 401) {
+      close()
+      checkSession(t('e_session'))
     } else {
-      notice(result.error?.message || t('e_request', {status: response.status}))
+      notice(failure(answer))
     }
   } catch (error) {
     if (controller === current) notice(t(error.name === 'AbortError' ? 'e_timeout' : 'e_unreachable'))
@@ -149,33 +140,37 @@ async function request(path, key, data) {
   return null
 }
 
-async function login(key) {
-  if (controller || run || !key) return
+async function refresh() {
+  if (controller || run) return
   notice()
-  const result = await request('/api/status', key)
+  const first = !status
+  if (first) showApp(true)
+  const result = await request('/api/status')
   if (!result) return
   if (typeof result.haru !== 'boolean' || !result.targets) return notice(t('e_bad_status'))
-  const first = !status
-  token = key
   status = result
   // Start with a target that works instead of an unavailable default.
   if (first && !available(target)) target = Object.keys(NAMES).find(available) || 'haru'
-  $('key').value = ''
-  hideKey()
   draw()
 }
 
-function logout() {
-  token = ''
+/* Clear everything the previous user could have left on the page. */
+function close() {
   status = null
   controller?.abort()
   controller = null
   asking = false
   target = 'haru'
-  $('key').value = $('question').value = ''
-  hideKey()
+  $('question').value = ''
   end()
   resetHistory()
+  showApp(false)
+}
+
+async function logout() {
+  close()
+  await signOut()
+  checkSession()
 }
 
 function choose(id) {
@@ -195,9 +190,9 @@ async function ask(event) {
   notice()
   addMessage(true, text)
   asking = true
-  const result = await request('/api/ask', token, {target, text})
+  const result = await request('/api/ask', {target, text})
   asking = false
-  if (result && token) {
+  if (result && status) {
     if (typeof result.answer === 'string') addMessage(false, result.answer)
     else notice(t('e_no_text'))
   }
@@ -334,8 +329,6 @@ function connect(call, fail) {
   address.searchParams.set('lang', language())
   const ws = call.ws = new WebSocket(address)
   call.timeout = setTimeout(() => fail('e_no_reply'), 40000)
-  // The key travels in the first message, never in the URL.
-  ws.onopen = () => { if (run === call) ws.send(JSON.stringify({type: 'bridge.auth', key: token})) }
   ws.onclose = () => fail('e_closed')
   ws.onerror = () => fail('e_socket')
   ws.onmessage = event => {
@@ -345,7 +338,7 @@ function connect(call, fail) {
 }
 
 async function start() {
-  if (run || controller || !token || $('start').disabled) return
+  if (run || controller || !status || $('start').disabled) return
   const call = run = {ready: false, muted: false, playing: false, waiting: false, replies: new Map()}
   const fail = key => { if (run === call) end(t(key)) }
   notice()
@@ -384,17 +377,17 @@ function toggleMute() {
   draw()
 }
 
+mountSession(refresh)
 mountShell('/')
 wave = startWave($('wave'))
 document.addEventListener('themechange', () => wave.redraw())
 onLanguage(draw)
-$('login').onsubmit = event => { event.preventDefault(); login($('key').value.trim()) }
 $('logout').onclick = logout
-$('refresh').onclick = () => login(token)
+$('refresh').onclick = refresh
 $('clear').onclick = resetHistory
 $('ask').onsubmit = ask
 $('start').onclick = start
 $('stop').onclick = () => end()
 $('mute').onclick = toggleMute
-window.addEventListener('pagehide', logout)
-draw()
+window.addEventListener('pagehide', () => end())
+checkSession()

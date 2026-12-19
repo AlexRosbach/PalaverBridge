@@ -13,7 +13,7 @@ from pathlib import Path
 from aiohttp import FormData, WSMsgType, WSServerHandshakeError, web
 from aiohttp.test_utils import TestClient, TestServer
 
-from app import ASSETS, MAX_PENDING, make_app
+from app import ASSETS, SOCKETS, make_app
 from realtime import FRAME
 from services import SCOPE, Config, Problem, to_pcm, wav_bytes
 
@@ -156,8 +156,10 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
     async def ws(self, target="haru-4b", key=BRIDGE, browser=False, claw=False):
         url = "/v1/realtime?" + ("duplex=1&autostart=0" if claw else "model=" + target)
         if browser:
+            if not (await (await self.client.get("/api/session")).json())["authenticated"]:
+                r = await self.client.post("/api/setup", json={"password": "test-password"})
+                self.assertEqual(r.status, 200)
             sock = await self.client.ws_connect(url, origin=str(self.client.make_url("/")).rstrip("/"))
-            await sock.send_json({"type":"bridge.auth","key":TOKENS[UI]})
         else:
             sock = await self.client.ws_connect(url, headers=auth(key))
         self.assertEqual((await sock.receive_json(timeout=3))["type"], "session.created")
@@ -230,29 +232,23 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await r.json())["error"]["message"], "Ungültiges JSON")
 
     async def test_error_language(self):
-        for header, text in (("en", "Access key missing or wrong"), ("en-GB,de;q=0.5", "Access key missing or wrong"),
-                             ("de", "Zugriffsschlüssel fehlt oder ist falsch"),
-                             ("*", "Zugriffsschlüssel fehlt oder ist falsch")):
+        english, german = "Sign-in required or invalid key", "Anmeldung erforderlich oder Schlüssel ungültig"
+        for header, text in (("en", english), ("en-GB,de;q=0.5", english), ("de", german), ("*", german)):
             r = await self.client.get("/api/status", headers={"Accept-Language": header})
             self.assertEqual((await r.json())["error"]["message"], text)
-        sock = await self.client.ws_connect("/v1/realtime?model=hermes&lang=en",
-                                            origin=str(self.client.make_url("/")).rstrip("/"))
-        await sock.send_json({"type": "bridge.auth", "key": "wrong"})
-        self.assertEqual((await sock.receive_json(timeout=3))["error"]["message"], "Invalid UI key")
+        sock = await self.client.ws_connect("/v1/realtime?lang=en", headers=auth())
+        await sock.receive_json(timeout=3)
+        await sock.send_json({"type": "invalid"})
+        self.assertEqual((await sock.receive_json(timeout=3))["error"]["message"], "Expected session.update")
         await sock.close()
 
-    async def test_unauthenticated_sockets_do_not_block(self):
+    async def test_browser_needs_a_session(self):
         origin = str(self.client.make_url("/")).rstrip("/")
-        idle = [await self.client.ws_connect("/v1/realtime?model=hermes", origin=origin) for _ in range(MAX_PENDING)]
         with self.assertRaises(WSServerHandshakeError) as err:
             await self.client.ws_connect("/v1/realtime?model=hermes", origin=origin)
-        self.assertEqual(err.exception.status, 429)
-        r = await self.client.put("/admin/settings", headers=auth("ADMIN_API_KEY"), json={"values": {"VAD_RMS": "431"}})
-        self.assertEqual(r.status, 200)
-        sock = await self.ws("openwebui")
-        for item in (sock, *idle):
-            await item.close()
-        # The slots are free again after the anonymous sockets are gone.
+        self.assertEqual(err.exception.status, 401)
+        # The first message no longer authenticates anybody.
+        self.assertFalse(self.client.app[SOCKETS])
         sock = await self.ws("hermes", browser=True)
         await sock.close()
 

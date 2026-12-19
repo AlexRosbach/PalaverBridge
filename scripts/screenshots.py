@@ -31,10 +31,12 @@ ANSWER = {"de": "Im Wohnzimmer brennt noch die Stehlampe. Alle anderen Lampen si
           "en": "The floor lamp in the living room is still on. All other lights are off."}
 
 
-def serve(route, lang):
+def serve(route, lang, signed_in):
     path = route.request.url.removeprefix(URL)
     if path in ASSETS:
         route.fulfill(path=ROOT / "web" / ASSETS[path])
+    elif path == "/api/session":
+        route.fulfill(json={"configured": signed_in, "authenticated": signed_in, "setup_open": not signed_in})
     elif path == "/api/status":
         route.fulfill(json=STATUS)
     elif path == "/api/ask":
@@ -52,12 +54,12 @@ def shoot(browser, name, path, lang="en", theme="dark", viewport=DESKTOP, prepar
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.route("**/*", lambda route: serve(route, lang))
+    page.route("**/*", lambda route: serve(route, lang, signed_in))
     page.goto(URL + path)
     if signed_in:
-        page.fill("#key", "only-for-local-demonstration")
-        page.click("#login .btn-primary")
-        expect(page.locator("#app")).to_be_visible()
+        expect(page.locator("#title" if path == "/" else "#panel")).not_to_be_empty()
+    else:
+        expect(page.locator("#repeat")).to_be_visible()
     if prepare:
         prepare(page, lang)
     page.wait_for_timeout(300)
@@ -85,7 +87,7 @@ def main():
         shoot(browser, "calls", "/", prepare=conversation)
         shoot(browser, "settings", "/settings", prepare=language_model)
         shoot(browser, "light", "/", lang="de", theme="light", prepare=conversation)
-        shoot(browser, "login", "/", signed_in=False)
+        shoot(browser, "setup", "/", signed_in=False)
         shoot(browser, "mobile", "/", lang="de", viewport=PHONE)
         browser.close()
 
