@@ -2,6 +2,8 @@
 import argparse
 import asyncio
 import base64
+import difflib
+import re
 import os
 import sys
 
@@ -33,8 +35,9 @@ async def check():
               ", ".join(t for t, on in info["targets"].items() if on) or "keine")
         if opts.voice:
             h = headers("AUDIO_API_KEY")
+            sentence = "Hallo, dies ist ein kurzer Sprachtest in Hamburg."
             async with c.post(base + "/v1/audio/speech", headers=h,
-                              json={"response_format": "wav", "input": "Hallo, dies ist ein kurzer Sprachtest in Hamburg."}) as r:
+                              json={"response_format": "wav", "input": sentence}) as r:
                 r.raise_for_status()
                 wav = await r.read()
             form = aiohttp.FormData()

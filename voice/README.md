@@ -1,6 +1,6 @@
 # Optionaler deutscher Sprachdienst
 
-Der Dienst wandelt gesprochene Aufträge in Text und fertige Antworten in Sprache um. Auf LLM‑02 rechnet er ausschließlich auf der CPU. Bei einem direkten Gespräch mit Haru kann er ausgeschaltet bleiben.
+Whisper vergleicht bei der Decodierung fünf mögliche Wortfolgen (`beam_size=5`). Das kann zusätzliche CPU-Zeit kosten. Der Dienst wandelt gesprochene Aufträge in Text und fertige Antworten in Sprache um. Auf LLM‑02 rechnet er ausschließlich auf der CPU. Bei einem direkten Gespräch mit Haru kann er ausgeschaltet bleiben.
 
 ## Betrieb
 

@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: -r requirements.txt && pip check
 COPY app.py services.py realtime.py probe.py gateway.py dialogue.py settings.py formats.py wyoming_server.py ./
-COPY web/index.html web/settings.html web/
+COPY web/index.html web/settings.html web/logo.svg web/
 COPY init.sh .env.example ./
 COPY tests/ tests/
 USER 10001:10001

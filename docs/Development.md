@@ -25,3 +25,7 @@ The browser test changes a setting and restores it. Use a disposable instance wi
 ## Before updating the version
 
 Change [VERSION](../VERSION), image tags in [Compose](../compose.yaml) and the Docker workflow, the README badge and [changelog](../CHANGELOG.md). Run the static check and the complete protocol suite. Verify real clients on a staging host before promoting a release.
+
+## Refresh the product screenshots
+
+With Playwright and its Chromium binary installed, run `python scripts/screenshots.py` from the repository root. Every browser request is intercepted and fulfilled with the checked-out HTML and synthetic demo configuration. The script does not read a live gateway, settings file or user key. The validation workflow keeps the resulting images as a short-lived artifact.

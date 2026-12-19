@@ -110,7 +110,7 @@ class Engines:
 
     def transcribe(self, raw):
         samples = decode(raw)
-        segments, _ = self.whisper.transcribe(samples, language="de", beam_size=1,
+        segments, _ = self.whisper.transcribe(samples, language="de", beam_size=5,
                                               temperature=0, vad_filter=True,
                                               condition_on_previous_text=False)
         return "".join(segment.text for segment in segments).strip()

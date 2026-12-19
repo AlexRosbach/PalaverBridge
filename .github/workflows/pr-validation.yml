@@ -47,6 +47,15 @@ jobs:
           trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8891/health
           python scripts/browser_test.py
+      - name: Render documentation with isolated demo data
+        run: python scripts/screenshots.py
+      - name: Keep the two documentation screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voxbridge-screenshots
+          path: docs/screenshots/voxbridge-*.png
+          retention-days: 7
+          if-no-files-found: error
   security:
     uses: ./.github/workflows/security.yml
   docker:

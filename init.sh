@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+PATH="$PATH:/usr/sbin:/sbin"
+export PATH
 cd "$(dirname "$0")"
 umask 077
 if [ -e .env ] || [ -L .env ]; then

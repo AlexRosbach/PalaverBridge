@@ -76,6 +76,10 @@ async def index(_):
     return web.FileResponse(ROOT / "web" / "index.html")
 
 
+async def logo(_):
+    return web.FileResponse(ROOT / "web" / "logo.svg")
+
+
 async def settings_page(_):
     return web.FileResponse(ROOT / "web" / "settings.html")
 
@@ -234,7 +238,7 @@ def make_app(cfg):
     app[CFG], app[SOCKETS] = cfg, set()
     app.cleanup_ctx.append(lifespan)
     app.on_shutdown.append(closing)
-    app.add_routes([web.get("/", index), web.get("/health", health), web.get("/v1/models", models),
+    app.add_routes([web.get("/", index), web.get("/logo.svg", logo), web.get("/health", health), web.get("/v1/models", models),
                     web.get("/settings", settings_page), web.get("/admin/settings", settings_api),
                     web.put("/admin/settings", settings_api), web.post("/v1/chat/completions", completions),
                     web.get("/api/status", status), web.post("/api/ask", ask), web.get("/v1/realtime", realtime),
