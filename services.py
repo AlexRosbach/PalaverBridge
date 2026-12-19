@@ -184,7 +184,7 @@ class Services:
         async with self.requests:
             try:
                 async with self.http.post(url, headers=h, allow_redirects=False,
-                                          timeout=aiohttp.ClientTimeout(total=90, connect=6),
+                                          timeout=aiohttp.ClientTimeout(total=180, connect=6),
                                           **kwargs) as r:
                     if not 200 <= r.status < 300:
                         raise Problem(f"{label} antwortet mit HTTP {r.status}", 502, "upstream_error")

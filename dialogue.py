@@ -130,7 +130,7 @@ async def waiting_phrase(s, pcm):
     async with s.haru_lock:
         s.frames = 0
         try:
-            async with asyncio.timeout(20), _conversation(s, 30, **WAITING) as ws:
+            async with asyncio.timeout(110), _conversation(s, 30, **WAITING) as ws:
                 return await _phrase(ws, s, pcm[-HEARD:])
         except (Problem, ClientError, TimeoutError, OSError) as exc:
             log.warning("Haru überbrückt die Wartezeit nicht (%s)", type(exc).__name__)

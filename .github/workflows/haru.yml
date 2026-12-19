@@ -1,0 +1,57 @@
+name: Haru Hermes check (temporary)
+on:
+  push:
+    branches: [haru-hermes-check]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Extract the commands from the guide
+        run: |
+          python3 - <<'PY'
+          import re, os
+          t = open("docs/haru.md").read()
+          blocks = re.findall(r"^```bash\n(.*?)^```", t, re.M | re.S)
+          for i, b in enumerate(blocks[:3], 1):
+              b = b.replace("journalctl -u haru -f\n", "").replace("vulkaninfo --summary\n", "vulkaninfo --summary || true\n")
+              open(f"{os.environ['RUNNER_TEMP']}/{i}.sh", "w").write("set -eux\n" + b)
+          PY
+      - run: bash "$RUNNER_TEMP/1.sh" 2>&1 | tail -30
+      - run: bash "$RUNNER_TEMP/2.sh"
+      - run: |
+          bash "$RUNNER_TEMP/3.sh"
+          cat /etc/systemd/system/haru.service
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:8890/v1/models && break; sleep 5; done
+          systemctl status haru --no-pager
+      - name: Real Hermes with a slow test model
+        run: |
+          nohup python3 fake_llm.py > /tmp/llm.txt 2>&1 &
+          mkdir -p /tmp/w; W=$PWD; cd /tmp/w; python3 -m venv h; h/bin/pip -q install "hermes-agent[mcp,voice]" aiohttp 2>&1 | tail -2
+          mkdir -p ~/.hermes
+          cat > ~/.hermes/config.yaml <<EOF
+          model:
+            default: qwen4
+            provider: custom
+            base_url: http://127.0.0.1:9000/v1
+            api_key: none
+            context_length: 131072
+          EOF
+          printf 'API_SERVER_ENABLED=true\nAPI_SERVER_KEY=test-key-for-hermes-0123456789\nAPI_SERVER_HOST=127.0.0.1\nAPI_SERVER_PORT=8642\n' > ~/.hermes/.env
+          nohup h/bin/hermes gateway run > /tmp/hermes.txt 2>&1 &
+          for i in $(seq 40); do curl -fsS -H "Authorization: Bearer test-key-for-hermes-0123456789" http://127.0.0.1:8642/v1/models && break; sleep 2; done; tail -5 /tmp/hermes.txt
+      - run: |
+          IP=$(hostname -I | cut -d" " -f1); sh init.sh $IP --voice; docker compose up -d --build --wait --wait-timeout 600
+          J='Content-Type: application/json'; B=http://$IP:8891
+          curl -sS -c jar -H "$J" -d '{"password":"only-for-this-test"}' $B/api/setup
+          curl -sS -b jar -H "$J" -X PUT -d '{"values":{"HERMES_BASE_URL":"http://127.0.0.1:8642/v1","HERMES_API_KEY":"test-key-for-hermes-0123456789"}}' $B/admin/settings | head -c 100
+          curl -sS -b jar -H "$J" -d '{"name":"Open WebUI","access":["haru","audio","hermes"]}' $B/api/tokens > token.json
+          export IP TOKEN=$(python3 -c "import json;print(json.load(open('token.json'))['token'])")
+          python3 -m venv v; v/bin/pip -q install "openai[realtime]"; timeout 900 v/bin/python ci_call.py
+      - if: always()
+        run: docker compose logs bridge | tail -20; tail -20 /tmp/hermes.txt; cat /tmp/llm.txt
