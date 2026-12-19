@@ -58,7 +58,7 @@ docker compose exec bridge python probe.py --haru
 Den letzten Test nur mit freiem Haru ausführen. Er prüft den Audiofluss anhand stiller Frames. Der Sprachtest erzeugt einen kurzen deutschen Satz und transkribiert ihn. Bei externen Sprachdiensten geht dieser Satz an die eingetragenen Anbieter. Keiner der Tests gibt einem Agenten oder Gerät einen Auftrag.
 
 **Grenze des Sprachtests**  
-Der Test meldet Abweichungen und schlägt unter 60 % Wortfolgen-Übereinstimmung fehl. Ein positives Ergebnis beweist keine fehlerfreie Transkription. Bei der Überprüfung auf einem GitHub-Runner erkannte Whisper Base sieben von acht Wörtern, verwechselte aber „Sprachtest“ mit „Sprachdust“. Prüfe Namen, Zahlen und Verneinungen mit deinem Mikrofon. Schütze kritische Aktionen zusätzlich durch Bestätigungen im jeweiligen Zielsystem.
+Der Test meldet Abweichungen und verlangt mindestens 60 % Wortfolgen-Übereinstimmung. Weil Piper denselben Satz jedes Mal etwas anders spricht, macht er bis zu drei Versuche. Ein positives Ergebnis beweist keine fehlerfreie Transkription. Bei der Überprüfung auf einem GitHub-Runner erkannte Whisper Base sieben von acht Wörtern, verwechselte aber „Sprachtest“ mit „Sprachdust“. Prüfe Namen, Zahlen und Verneinungen mit deinem Mikrofon. Schütze kritische Aktionen zusätzlich durch Bestätigungen im jeweiligen Zielsystem.
 
 ## 5. Clients verbinden
 

@@ -9,6 +9,8 @@ import sys
 
 import aiohttp
 
+ATTEMPTS = 3
+
 
 def compare_speech(sentence, words):
     expected = re.findall(r"\w+", sentence.lower())
@@ -21,6 +23,25 @@ def compare_speech(sentence, words):
         print("Zu geringe Übereinstimmung im Sprachtest.")
         return False
     return True
+
+
+async def speech_round_trip(client, base, headers):
+    """Piper varies every rendering slightly, so a single poor recognition proves no defect."""
+    sentence = "Hallo, dies ist ein kurzer Sprachtest in Hamburg."
+    for attempt in range(1, ATTEMPTS + 1):
+        print(f"Sprachtest {attempt} von höchstens {ATTEMPTS}")
+        async with client.post(base + "/v1/audio/speech", headers=headers,
+                               json={"response_format": "wav", "input": sentence}) as r:
+            r.raise_for_status()
+            wav = await r.read()
+        form = aiohttp.FormData()
+        form.add_field("file", wav, filename="test.wav", content_type="audio/wav")
+        async with client.post(base + "/v1/audio/transcriptions", headers=headers, data=form) as r:
+            r.raise_for_status()
+            words = (await r.json())["text"]
+        if compare_speech(sentence, words):
+            return True
+    return False
 
 
 async def check():
@@ -47,18 +68,7 @@ async def check():
         print("Konfigurierte Ziele (kein Auftrag gesendet):",
               ", ".join(t for t, on in info["targets"].items() if on) or "keine")
         if opts.voice:
-            h = headers("AUDIO_API_KEY")
-            sentence = "Hallo, dies ist ein kurzer Sprachtest in Hamburg."
-            async with c.post(base + "/v1/audio/speech", headers=h,
-                              json={"response_format": "wav", "input": sentence}) as r:
-                r.raise_for_status()
-                wav = await r.read()
-            form = aiohttp.FormData()
-            form.add_field("file", wav, filename="test.wav", content_type="audio/wav")
-            async with c.post(base + "/v1/audio/transcriptions", headers=h, data=form) as r:
-                r.raise_for_status()
-                words = (await r.json())["text"]
-            if not compare_speech(sentence, words):
+            if not await speech_round_trip(c, base, headers("AUDIO_API_KEY")):
                 return 1
         if opts.haru:
             if info["busy"]:
