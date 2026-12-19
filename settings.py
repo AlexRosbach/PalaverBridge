@@ -1,10 +1,10 @@
 """PalaverBridge runtime settings. No filesystem paths or frontend keys are editable."""
 import json
 import os
-import tempfile
 from pathlib import Path
 
 from services import DELEGATE, DIRECT, Config, Problem
+from storage import write_json
 
 DEFAULTS = {
     "HARU_WS_URL": "ws://127.0.0.1:8890/v1/dialogue", "HARU_MAX_SECONDS": "600",
@@ -70,21 +70,11 @@ def update(config, changes):
     if not filename:
         raise Problem("SETTINGS_PATH für dauerhafte Einstellungen fehlt", 503)
     path = Path(filename)
-    temp = None
     try:
         old = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         validate(old)
-        with tempfile.NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as f:
-            temp = f.name
-            json.dump({**old, **changes}, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(temp, path)
-        temp = None
+        write_json(path, {**old, **changes})
     except (OSError, ValueError) as exc:
         raise Problem("Einstellungen konnten nicht gespeichert werden. Datenvolume prüfen.", 503) from exc
-    finally:
-        if temp:
-            Path(temp).unlink(missing_ok=True)
     config.__dict__ = candidate.__dict__
 

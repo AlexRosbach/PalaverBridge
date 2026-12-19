@@ -5,6 +5,16 @@ export const $ = id => document.getElementById(id)
 const REPOSITORY = 'https://github.com/AlexRosbach/PalaverBridge'
 const root = document.documentElement
 
+export function add(tag, parent, {text, i18n, className, ...properties} = {}) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  if (i18n) node.dataset.i18n = i18n
+  if (className) node.className = className
+  Object.assign(node, properties)
+  parent.append(node)
+  return node
+}
+
 export const ICONS = {
   haru: 'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
   voice: 'M4 6h5m5 0h6M4 18h9m5 0h2M9 3v6h5V3Zm4 12v6h5v-6Z',
@@ -14,6 +24,7 @@ export const ICONS = {
   hermes: 'm3 6 18-3-7 18-3-8-8-7ZM11 13 21 3',
   openclaw: 'M9 4a5 5 0 1 0-5 8l2 5 6 4 6-4 2-5a5 5 0 1 0-5-8l3 3-4 2v3h-4V9L6 7Zm3 8v9',
   homeassistant: 'm3 11 9-8 9 8v9H3zm9 9v-6l-4-3m4 5 4-4',
+  tokens: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm3 1 8-8m-3 3 3 3m-6 0 2 2',
   access: 'M6 10V8a6 6 0 0 1 12 0v2M5 10h14v11H5Zm7 4v3',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
   gear: 'M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',

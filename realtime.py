@@ -115,6 +115,7 @@ class Channel:
         self.ws, self.s, self.model, self.lang = ws, services, target, lang
         self.sid = ident("sess")
         self.current = None
+        self.first = None
         self.info = {"id": self.sid, "type": "realtime", "object": "realtime.session", "model": target,
                      "output_modalities": ["audio"], "audio": {
                          i: {"format": {"type": "audio/pcm", "rate": RATE}} for i in ("input", "output")}}
@@ -147,15 +148,18 @@ class Channel:
         first = await self.ws.receive(timeout=12)
         if first.type != WSMsgType.TEXT:
             return
-        e = unpack(first.data)
-        if e["type"] != "session.update":
-            raise Problem("session.update erwartet")
-        self.options(e)
+        # session.update is optional in the OpenAI protocol. The defaults match the only supported format.
+        self.first = unpack(first.data)
+        configured = self.first["type"] == "session.update"
+        if configured:
+            self.options(self.first)
+            self.first = None
         if self.model == DIRECT and not self.s.cfg.haru:
             raise Problem("Direktgespräch ist deaktiviert", 503)
         if self.model == DIRECT and self.s.haru_lock.locked():
             raise Problem("Haru führt schon ein Gespräch", 409, "conversation_in_progress")
-        await self.emit("session.updated", session=self.info)
+        if configured:
+            await self.emit("session.updated", session=self.info)
         if self.model == DIRECT:
             async with self.s.haru_lock:
                 self.s.frames = 0
@@ -169,11 +173,16 @@ class Channel:
                 raise Problem("openwebui benötigt einen Open-WebUI-Anruf")
             await AgentCall(self).run()
 
-    async def incoming(self):
+    async def events(self):
+        if self.first:
+            yield self.first
         async for message in self.ws:
             if message.type != WSMsgType.TEXT:
                 break
-            e = unpack(message.data)
+            yield unpack(message.data)
+
+    async def incoming(self):
+        async for e in self.events():
             kind = e["type"]
             if kind == "session.update":
                 self.options(e)

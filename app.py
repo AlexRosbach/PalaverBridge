@@ -15,6 +15,7 @@ from gateway import ask_text, chat
 from messages import error_body, language, translate
 from realtime import Channel
 from services import DELEGATE, DIRECT, SCOPE, TARGETS, Config, Problem, Services
+from tokens import PREFIX, Tokens
 from version import VERSION
 
 log = logging.getLogger("bridge")
@@ -23,19 +24,25 @@ CFG = web.AppKey("settings", Config)
 SVC = web.AppKey("services", Services)
 SOCKETS = web.AppKey("sockets", set)
 AUTH = web.AppKey("auth", Auth)
+TOKENS = web.AppKey("tokens", Tokens)
 MODELS = (DIRECT, DELEGATE, *TARGETS)
 MAX_CALLS = 12
 SESSION_SCOPES = frozenset(SCOPE["UI_API_KEY"] | SCOPE["ADMIN_API_KEY"])
 # The only files served to a browser. Nothing is resolved from a request path.
 ASSETS = {"/": "index.html", "/settings": "settings.html", "/logo.svg": "logo.svg",
           **{"/static/" + name: name for name in
-             ("app.css", "theme.js", "shell.js", "session.js", "i18n.js", "calls.js", "settings.js", "wave.js", "audio-worklet.js")}}
+             ("app.css", "theme.js", "shell.js", "session.js", "i18n.js", "calls.js", "settings.js", "tokens.js", "wave.js", "audio-worklet.js")}}
+
+
+def bearer(request):
+    auth = request.headers.get("Authorization", "")
+    return auth[7:] if auth[:7].lower() == "bearer " else ""
 
 
 def scopes(request):
-    auth = request.headers.get("Authorization")
-    if auth is not None:
-        return request.app[CFG].scopes(auth[7:] if auth[:7].lower() == "bearer " else "")
+    if "Authorization" in request.headers:
+        key = bearer(request)
+        return request.app[TOKENS].scopes(key) if key.startswith(PREFIX) else request.app[CFG].scopes(key)
     # The middleware rejects foreign origins, so other sites cannot use the cookie.
     return SESSION_SCOPES if request.app[AUTH].valid(request.cookies.get(COOKIE)) else frozenset()
 
@@ -170,6 +177,35 @@ async def settings_api(req):
     return web.json_response({**settings.describe(cfg), "version": VERSION})
 
 
+def require_console(req):
+    """Only the signed-in browser holds both scopes. No single key can issue further keys."""
+    require(req, "admin")
+    require(req, "ui")
+
+
+async def list_tokens(req):
+    require_console(req)
+    return web.json_response({"tokens": req.app[TOKENS].list()})
+
+
+async def create_token(req):
+    require_console(req)
+    data = await obj(req)
+    token, item = req.app[TOKENS].create(data.get("name"), data.get("access"))
+    log.info("API-Token erstellt (%s)", item["hint"])
+    return web.json_response({**item, "token": token}, status=201)
+
+
+async def delete_token(req):
+    require_console(req)
+    identifier = req.match_info["id"]
+    req.app[TOKENS].delete(identifier)
+    # A revoked token must not keep an open call.
+    await asyncio.gather(*(ws.close(code=1008) for ws in list(req.app[SOCKETS]) if ws.get("token") == identifier),
+                         return_exceptions=True)
+    return web.json_response({"deleted": True})
+
+
 async def completions(req):
     allowed = scopes(req)
     if not allowed:
@@ -192,7 +228,7 @@ async def models(req):
     if DELEGATE in allowed and cfg.voice_enabled:
         items.append(DELEGATE)
     if "audio" in allowed:
-        items = ["whisper-1", "piper"]
+        items += ["whisper-1", "piper"]
     return web.json_response({"object": "list", "data": [
         {"id": m, "object": "model", "created": 0, "owned_by": "palaverbridge"} for m in items]})
 
@@ -258,6 +294,10 @@ async def realtime(req):
         raise Problem("Keine freien Verbindungen", 429)
     ws = web.WebSocketResponse(compress=False, heartbeat=25, max_msg_size=524288, timeout=2)
     await ws.prepare(req)
+    key = bearer(req)
+    item = req.app[TOKENS].find(key) if key.startswith(PREFIX) else None
+    if item:
+        ws["token"] = item["id"]
     pool.add(ws)
     try:
         log.info("Anruf gestartet (%s)", model)
@@ -303,7 +343,8 @@ async def closing(app):
 
 def make_app(cfg):
     app = web.Application(client_max_size=9 * 1024 * 1024, middlewares=[protect])
-    app[CFG], app[SOCKETS], app[AUTH] = cfg, set(), Auth(cfg.source.get("SETTINGS_PATH"))
+    path = cfg.source.get("SETTINGS_PATH")
+    app[CFG], app[SOCKETS], app[AUTH], app[TOKENS] = cfg, set(), Auth(path), Tokens(path)
     app.cleanup_ctx.append(lifespan)
     app.on_shutdown.append(closing)
     app.add_routes([*(web.get(path, asset) for path in ASSETS),
@@ -312,6 +353,8 @@ def make_app(cfg):
                     web.get("/api/status", status), web.post("/api/ask", ask),
                     web.get("/api/session", session), web.post("/api/setup", setup), web.post("/api/login", login),
                     web.post("/api/logout", logout), web.post("/api/password", change_password), web.get("/v1/realtime", realtime),
+                    web.get("/api/tokens", list_tokens), web.post("/api/tokens", create_token),
+                    web.delete("/api/tokens/{id}", delete_token),
                     web.post("/v1/audio/transcriptions", transcribe), web.post("/v1/audio/speech", speech)])
     return app
 

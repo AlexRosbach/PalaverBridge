@@ -75,7 +75,7 @@ def main(password):
         for width, height in ((390, 844), (1440, 900)):
             page.set_viewport_size({"width": width, "height": height})
             tabs = page.locator("#nav button")
-            assert tabs.count() == 9
+            assert tabs.count() == 10
             for tab in tabs.all():
                 tab.click()
                 expect(tab).to_have_attribute("aria-pressed", "true")
@@ -103,6 +103,26 @@ def main(password):
                                         data={"values": {"HARU_RMS": previous}})
             assert restored.ok and restored.json()["values"]["HARU_RMS"] == previous
 
+        # Create an API token, use it like another program and delete it again.
+        tabs.nth(8).click()
+        page.get_by_role("button", name="Home Assistant", exact=True).last.click()
+        expect(page.locator("#tokenName")).to_have_value("Home Assistant")
+        page.locator("#createToken").click()
+        expect(page.locator("#tokenResult")).to_be_visible()
+        check_width(page)
+        bearer = {"Authorization": "Bearer " + page.locator("#newToken").input_value()}
+        program = pw.request.new_context()
+        answer = program.get(HOST + "/v1/models", headers=bearer)
+        assert answer.ok and "haru-4b" in [model["id"] for model in answer.json()["data"]]
+        row = page.locator("#tokenList li")
+        expect(row).to_contain_text("Home Assistant")
+        page.once("dialog", lambda dialog: dialog.accept())
+        row.get_by_role("button").click()
+        expect(page.locator("#saved")).to_have_text("Token gelöscht.")
+        expect(page.locator("#newToken")).to_have_value("")
+        assert program.get(HOST + "/v1/models", headers=bearer).status == 401
+        program.dispose()
+
         # Change the password and use the new one.
         tabs.last.click()
         for field, value in (("#currentPassword", password), ("#newPassword", password + "2"),
@@ -117,7 +137,7 @@ def main(password):
         expect(page.locator("#login")).to_be_visible()
         assert not errors, "Browser error: " + errors[0]
         browser.close()
-    print("PalaverBridge browser smoke passed: first setup, sign-in, password change, languages, themes, menu, settings, reload, restore, mobile + desktop")
+    print("PalaverBridge browser smoke passed: first setup, sign-in, API token, password change, languages, themes, menu, settings, reload, restore, mobile + desktop")
 
 
 if __name__ == "__main__":

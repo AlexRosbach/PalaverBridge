@@ -122,6 +122,7 @@ main { flex: 1; overflow: auto; padding: 24px 24px 0; }
 .badge.live { background: var(--primary-dim); color: var(--accent); }
 .badge.off { background: var(--danger-dim); color: var(--danger); }
 .tabs { display: flex; gap: 4px; padding: 4px; overflow-x: auto; }
+@media (min-width: 768px) { #nav { flex-wrap: wrap; } }
 .tabs button { flex: none; min-height: 36px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; color: var(--muted); font-weight: 500; white-space: nowrap; transition: background .15s, color .15s; }
 .tabs button svg { width: 18px; height: 18px; }
 .tabs button:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
@@ -196,6 +197,26 @@ dl { margin: 0; }
 .field small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .field small.warning { color: var(--warning); }
 .password-actions { margin-top: 16px; }
+#tokenResult { margin-top: 16px; }
+#tokenResult .copy-row { margin-top: 10px; }
+.copy-row { min-width: 0; }
+.copy-row label { display: block; margin-bottom: 6px; font-weight: 500; }
+.copy-row > div { display: flex; gap: 8px; }
+.copy-row .input { flex: 1; font-size: 13px; }
+.token-form { margin-top: 16px; display: grid; gap: 12px; justify-items: start; }
+.token-form .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.token-form fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.token-form legend { margin-bottom: 8px; padding: 0; font-weight: 500; }
+.token-form fieldset label { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.token-form fieldset input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.section-card h3 { margin-top: 24px; font-size: 14px; font-weight: 600; }
+.section-card > .alert.warn { margin-top: 16px; }
+.token-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.token-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.token-list li + li { border-top: 1px solid var(--border); }
+.token-list div { min-width: 0; overflow-wrap: anywhere; }
+.token-list .mono { margin-left: 8px; color: var(--subtle); font-size: 12px; }
+.token-list small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .field .remove { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); cursor: pointer; }
 .field .remove:has(input:checked) { color: var(--danger); }
 .field .remove input { width: 16px; height: 16px; margin: 0; accent-color: var(--danger-solid); }

@@ -83,8 +83,18 @@ EN = {
     "TTS lieferte kein Mono-PCM16-WAV": "TTS returned no mono PCM16 WAV",
     "Text fehlt": "Text is missing",
     "Text muss 1 bis 8000 Zeichen lang sein": "Text must have 1 to 8000 characters",
-    "Tools und strukturierte Ausgaben benötigen das Modell llm":
-        "Tools and structured output require the llm model",
+    "Erzwungene Tools und strukturierte Ausgaben benötigen das Modell llm":
+        "Forced tool calls and structured output require the llm model",
+    "Der Name muss 1 bis 60 Zeichen lang sein": "The name must have 1 to 60 characters",
+    "Mindestens eine gültige Berechtigung auswählen": "Select at least one valid permission",
+    "Einen Token mit diesem Namen gibt es schon": "A token with this name already exists",
+    "Zu viele API-Token. Bitte zuerst nicht mehr benötigte löschen.":
+        "Too many API tokens. Delete those you no longer need first.",
+    "Diesen Token gibt es nicht mehr": "This token no longer exists",
+    "Die Datei tokens.json ist beschädigt. Datei löschen und Container neu starten.":
+        "The file tokens.json is damaged. Delete it and restart the container.",
+    "Die API-Token konnten nicht gespeichert werden. Datenvolume prüfen.":
+        "The API tokens could not be saved. Check the data volume.",
     "Unbekannte Einstellung": "Unknown setting",
     "Unbekanntes Audioformat": "Unknown audio format",
     "Unbekanntes Chatmodell": "Unknown chat model",
@@ -121,7 +131,6 @@ EN = {
     "application/json erforderlich": "application/json required",
     "multipart/form-data mit file erwartet": "Expected multipart/form-data with a file",
     "openwebui benötigt einen Open-WebUI-Anruf": "openwebui requires a call from Open WebUI",
-    "session.update erwartet": "Expected session.update",
     "{} antwortet mit HTTP {}": "{} responded with HTTP {}",
     "{} ist nicht konfiguriert": "{} is not configured",
     "{} nicht erreichbar oder ungültige Antwort. Status vor Wiederholung prüfen.":

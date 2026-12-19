@@ -1,7 +1,8 @@
 /* Administration. Stored secrets never reach the browser, only their names do. */
 import {onLanguage, t} from './i18n.js'
 import {api, checkSession, failure, mountSession, passwordProblem, signOut} from './session.js'
-import {$, drawServices, icon, mountShell, showApp} from './shell.js'
+import {$, add, drawServices, icon, mountShell, showApp} from './shell.js'
+import {clearTokens, drawTokens, loadTokens, mountTokens} from './tokens.js'
 
 const SECRET = 'secret'
 // [group, model alias reported by the gateway, [key, placeholder or SECRET, min, max]...]
@@ -19,16 +20,6 @@ const MODELS = GROUPS.map(([, model]) => model).filter(Boolean)
 
 let config = null, pending = null, active = 0, dirty = 0
 const fields = new Map(), panels = []
-
-function add(tag, parent, {text, i18n, className, ...properties} = {}) {
-  const node = document.createElement(tag)
-  if (text) node.textContent = text
-  if (i18n) node.dataset.i18n = i18n
-  if (className) node.className = className
-  Object.assign(node, properties)
-  parent.append(node)
-  return node
-}
 
 function select(index) {
   active = index
@@ -86,15 +77,22 @@ GROUPS.forEach(([id, , ...specs], index) => {
   panels.push({tab, panel, badge})
 })
 
-/* The password is not part of the configuration. It has its own form and its own request. */
-function buildAccess() {
-  const tab = add('button', $('nav'), {type: 'button', onclick: () => select(GROUPS.length)})
-  tab.innerHTML = icon('access')
-  add('span', tab, {i18n: 'g_access'})
-  const panel = add('section', $('cards'), {id: 'section-access', className: 'card section-card'})
+/* Tokens and the password are not part of the configuration. They have their own forms and requests. */
+function buildPanel(id) {
+  const index = panels.length
+  const tab = add('button', $('nav'), {type: 'button', onclick: () => select(index)})
+  tab.innerHTML = icon(id)
+  add('span', tab, {i18n: 'g_' + id})
+  const panel = add('section', $('cards'), {id: 'section-' + id, className: 'card section-card'})
   tab.setAttribute('aria-controls', panel.id)
-  add('h2', add('div', panel, {className: 'section-head'}), {i18n: 'g_access'})
-  add('p', panel, {i18n: 'i_access', className: 'hint'})
+  add('h2', add('div', panel, {className: 'section-head'}), {i18n: 'g_' + id})
+  add('p', panel, {i18n: 'i_' + id, className: 'hint'})
+  panels.push({tab, panel})
+  return panel
+}
+
+function buildAccess() {
+  const panel = buildPanel('access')
   const grid = add('div', panel, {className: 'fields'})
   for (const [id, key, autocomplete] of [['currentPassword', 'password_current', 'current-password'],
     ['newPassword', 'password_new', 'new-password'], ['newPasswordRepeat', 'password_repeat', 'new-password']]) {
@@ -106,10 +104,15 @@ function buildAccess() {
   const button = add('button', add('div', panel, {className: 'password-actions'}),
     {id: 'changePassword', i18n: 'change_password', className: 'btn btn-primary'})
   button.setAttribute('form', 'passwordForm')
-  panels.push({tab, panel})
 }
 
+mountTokens(buildPanel('tokens'), {showMessage, expired})
 buildAccess()
+
+function expired() {
+  close()
+  checkSession(t('e_session'))
+}
 
 async function changePassword(event) {
   event.preventDefault()
@@ -124,8 +127,7 @@ async function changePassword(event) {
       $('passwordForm').reset()
       showMessage('', t('password_changed'))
     } else if (answer.status === 401) {
-      close()
-      checkSession(t('e_session'))
+      expired()
     } else {
       showMessage(failure(answer))
     }
@@ -185,6 +187,7 @@ function draw() {
     if (field.secret) field.input.placeholder = t(config?.secrets.includes(key) ? 'key_stored' : 'key_none')
   }
   drawCount()
+  drawTokens()
   if (!config) return
   const enabled = MODELS.filter(model => config.models.includes(model)).length
   drawServices(enabled, MODELS.length, config.version)
@@ -227,6 +230,7 @@ function close() {
   config = null
   active = 0
   $('passwordForm').reset()
+  clearTokens()
   lock(false)
   restore()
   showApp(false)
@@ -252,8 +256,7 @@ async function request(values) {
     if (pending !== current) return
     const result = answer.result
     if (answer.status === 401) {
-      close()
-      checkSession(t('e_session'))
+      expired()
     } else if (!answer.ok) {
       showMessage(failure(answer))
     } else if (!result.values || !Array.isArray(result.secrets) || !Array.isArray(result.models)) {
@@ -262,6 +265,7 @@ async function request(values) {
       config = result
       restore()
       if (values) showMessage('', t('saved'))
+      else loadTokens()
     }
   } catch {
     if (pending === current) showMessage(t(values ? 'e_save_unknown' : 'e_unreachable'))

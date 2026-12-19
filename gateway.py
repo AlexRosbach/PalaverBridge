@@ -89,9 +89,11 @@ async def chat(s, req, data, allowed):
     if target == "llm":
         return await llm_completion(s, req, data)
     fmt = data.get("response_format")
-    if data.get("tools") or data.get("functions") or (fmt is not None and
-            (not isinstance(fmt, dict) or fmt.get("type", "text") != "text")):
-        raise Problem("Tools und strukturierte Ausgaben benötigen das Modell llm")
+    # Clients such as Home Assistant always offer their tools. A model may answer without calling one,
+    # so only a forced call is an error.
+    forced = data.get("tool_choice") not in (None, "auto", "none") or data.get("function_call") not in (None, "auto", "none")
+    if forced or (fmt is not None and (not isinstance(fmt, dict) or fmt.get("type", "text") != "text")):
+        raise Problem("Erzwungene Tools und strukturierte Ausgaben benötigen das Modell llm")
     answer = await ask_text(s, target, user_text(data))
     common = {"id": "chatcmpl-" + secrets.token_hex(14), "created": int(time.time()), "model": model}
     msg = {"role": "assistant", "content": answer}

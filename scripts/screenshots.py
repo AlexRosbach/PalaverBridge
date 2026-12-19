@@ -26,6 +26,11 @@ SETTINGS = {"version": VERSION, **describe(Config({
     "HA_URL": "http://192.0.2.12:8123", "HA_TOKEN": "sample-assist",
     "OPENCLAW_BASE_URL": "http://192.0.2.13:18789/v1", "OPENCLAW_API_KEY": "sample-openclaw",
     "BIND_IP": "192.0.2.10", "WYOMING_BIND_IP": "192.0.2.10"}))}
+TOKENS = [{"id": str(number), "name": name, "hint": hint, "access": access, "created": 1796000000, "last_used": used}
+          for number, (name, hint, access, used) in enumerate((
+              ("Hermes", "pb_4Kd9…x2Qf", ["haru", "audio"], 1797600000),
+              ("OpenClaw", "pb_Wm7t…Lr0a", ["haru"], 1797600000),
+              ("Home Assistant", "pb_9cZe…Vh3k", ["haru"], 0)))]
 QUESTION = {"de": "Welche Lampen sind noch an?", "en": "Which lights are still on?"}
 ANSWER = {"de": "Im Wohnzimmer brennt noch die Stehlampe. Alle anderen Lampen sind aus.",
           "en": "The floor lamp in the living room is still on. All other lights are off."}
@@ -43,6 +48,8 @@ def serve(route, lang, signed_in):
         route.fulfill(json={"answer": ANSWER[lang]})
     elif path == "/admin/settings":
         route.fulfill(json=SETTINGS)
+    elif path == "/api/tokens":
+        route.fulfill(json={"tokens": TOKENS})
     else:
         route.abort()
 
@@ -80,12 +87,18 @@ def language_model(page, _):
     expect(page.locator("#LLM_MODEL")).to_be_visible()
 
 
+def api_tokens(page, _):
+    page.locator("#nav button").nth(8).click()
+    expect(page.locator("#tokenList li")).to_have_count(len(TOKENS))
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         shoot(browser, "calls", "/", prepare=conversation)
         shoot(browser, "settings", "/settings", prepare=language_model)
+        shoot(browser, "tokens", "/settings", prepare=api_tokens)
         shoot(browser, "light", "/", lang="de", theme="light", prepare=conversation)
         shoot(browser, "setup", "/", signed_in=False)
         shoot(browser, "mobile", "/", lang="de", viewport=PHONE)

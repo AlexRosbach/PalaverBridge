@@ -4,13 +4,12 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 import secrets
-import tempfile
 import time
 from pathlib import Path
 
 from services import Problem
+from storage import write_json
 
 log = logging.getLogger("bridge")
 COOKIE = "palaverbridge_session"
@@ -116,21 +115,10 @@ class Auth:
             raise Problem("SETTINGS_PATH für dauerhafte Einstellungen fehlt", 503)
         salt = secrets.token_bytes(16)
         record = {**SCRYPT, "salt": salt, "hash": await asyncio.to_thread(digest, password, salt, **SCRYPT)}
-        temp = None
         try:
-            # NamedTemporaryFile creates the file with mode 0600.
-            with tempfile.NamedTemporaryFile("w", dir=self.path.parent, encoding="utf-8", delete=False) as f:
-                temp = f.name
-                json.dump({**record, "salt": salt.hex(), "hash": record["hash"].hex()}, f)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(temp, self.path)
-            temp = None
+            write_json(self.path, {**record, "salt": salt.hex(), "hash": record["hash"].hex()})
         except OSError as exc:
             raise Problem("Das Passwort konnte nicht gespeichert werden. Datenvolume prüfen.", 503) from exc
-        finally:
-            if temp:
-                Path(temp).unlink(missing_ok=True)
         self.record = record
         self.sessions.clear()
 

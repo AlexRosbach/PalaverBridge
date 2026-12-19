@@ -186,7 +186,7 @@ class TestGateway(unittest.IsolatedAsyncioTestCase):
                 else:
                     self.assertEqual(answer, "Hier ist die Antwort.")
                     self.assertEqual(body["messages"], [MESSAGES[-1]])
-                self.assertEqual((await self.chat(key, model, tools=TOOLS)).status, 400)
+                self.assertEqual((await self.chat(key, model, tools=TOOLS, tool_choice="required")).status, 400)
         self.assertEqual(len(self.api), 3)
 
     async def test_agent_response_format(self):
