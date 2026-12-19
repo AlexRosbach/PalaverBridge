@@ -49,6 +49,7 @@ Create a token for each program under **Settings → API tokens** and enter it t
 - **Haru** holds a live conversation through speech.cpp. No agent receives that audio. [Run Haru-4B on your own server](docs/haru.md).
 - **Your chat model** answers through any OpenAI-compatible API, or through the model selected in Open WebUI.
 - **Hermes, OpenClaw or Home Assistant** answer with the tools and permissions you granted there.
+- **Haru and Hermes together:** Hermes answers every request, and Haru bridges the wait. [Set up](docs/clients/hermes.md#haru-and-hermes-in-one-call).
 
 ### Use it from the browser
 

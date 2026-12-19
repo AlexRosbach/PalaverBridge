@@ -71,6 +71,8 @@ unset key
 
 ### Realtime
 
+Besides the models listed for your token, `haru-hermes` needs the permissions **Haru** and **Hermes**. It sends an extra response without a transcript and with empty metadata while Hermes works. The answer follows as a response of its own.
+
 Wait for `session.created`. `session.update` is optional. If you send it, name only supported PCM formats and wait for `session.updated`. Send `input_audio_buffer.append` with Base64 PCM at microphone pace. Up to 10 seconds may arrive while Haru still starts, and are then caught up. Consume `response.output_audio.delta` and `response.done`. Cancellation and the Open WebUI function result flow are supported. Model switching requires a new call. A speech.cpp session is exclusive. A spoken agent turn stops after about 640 ms silence and cannot exceed 30 seconds. Agent playback is half-duplex. Long answers are shortened for speech.
 
 ## Other interfaces

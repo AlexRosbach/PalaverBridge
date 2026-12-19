@@ -2,11 +2,29 @@
 
 | Goal | Section |
 | --- | --- |
+| Call Hermes while Haru bridges the wait | [Haru and Hermes in one call](#haru-and-hermes-in-one-call) |
 | Let Hermes ask Haru | [Haru as a tool](#haru-as-a-tool) |
 | Speak with Hermes in its own web app | [Speech in Hermes](#speech-in-hermes) |
 | Call Hermes from the PalaverBridge console | [Call Hermes from PalaverBridge](#call-hermes-from-palaverbridge) |
 
 First create a token named Hermes with the permissions **Haru** and **Speech recognition and synthesis** under **Settings → API tokens** in PalaverBridge.
+
+## Haru and Hermes in one call
+
+With the realtime model `haru-hermes`, Hermes answers every request with the model and tools selected there. While it works, Haru says something like "Moment, ich schaue mal nach."
+
+You speak → Whisper writes down your request → Hermes answers → Piper reads the answer aloud.
+
+1. Set up [Call Hermes from PalaverBridge](#call-hermes-from-palaverbridge), a [Haru server](../haru.md) and the [speech service](../speech.md).
+2. Select **Haru + Hermes** in the console and start a call.
+3. For another program, create a token with the permissions **Haru** and **Hermes** and enter `haru-hermes` as the realtime model, for example in [Open WebUI](open-webui.md).
+
+Good to know:
+
+- Haru tends to invent answers. PalaverBridge therefore only plays a phrase that asks for patience, and drops everything else. If Haru is busy, too slow or says something else, you simply hear nothing until the answer arrives.
+- Haru and Piper have different voices.
+- You take turns. Hermes does not hear you while it answers.
+- The voice button in Hermes itself cannot use this mode, because its live engines only connect to their own vendors. It can use PalaverBridge for [recognition and synthesis](#speech-in-hermes).
 
 ## Haru as a tool
 

@@ -19,6 +19,7 @@ User-facing changes are grouped by release.
 ### Use Haru from other programs
 
 - Create, list and revoke an API token for each program under **Settings → API tokens**. The page also shows the addresses to enter.
+- Call Hermes with the new realtime model `haru-hermes`. Haru bridges the wait with a short phrase, and Hermes gives every answer.
 - Home Assistant can use Haru as a conversation agent through its built-in llama.cpp integration. Offered tools no longer cause an error for targets that do not support them.
 - Realtime clients may start without `session.update`, and speech that arrives while Haru starts is kept.
 - The Haru tool for Hermes takes its address and token from the environment.
