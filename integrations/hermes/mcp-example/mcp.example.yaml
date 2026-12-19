@@ -1,8 +1,8 @@
-# Inaktives Entwicklungsbeispiel. Nur für eine vorhandene, isolierte MCP-Umgebung.
+# Inactive development example for an existing, isolated MCP environment.
 mcp_servers:
   haru:
-    command: /opt/voxbridge-mcp/venv/bin/python
-    args: ["-I", "-B", "/opt/voxbridge-mcp/haru_mcp.py"]
+    command: /opt/palaverbridge-mcp/venv/bin/python
+    args: ["-I", "-B", "/opt/palaverbridge-mcp/haru_mcp.py"]
     protocol: legacy
     timeout: 75
     connect_timeout: 20

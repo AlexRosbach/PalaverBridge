@@ -1,8 +1,14 @@
 # Changelog
 
-User-facing changes are grouped by release. This repository is private.
+User-facing changes are grouped by release.
 
 ## 0.1.0 — unreleased
+
+### New name
+
+- VoxBridge is now called PalaverBridge. Existing installations need [a few steps once](docs/operations.md#moving-from-voxbridge), because Compose, the images and the Home Assistant services have new names. Keys and API routes stay the same.
+- PalaverBridge is available under the MIT License.
+- The documentation is reorganized under `docs/` in English, with a German quick start.
 
 ### Voice and chat
 
@@ -13,7 +19,7 @@ User-facing changes are grouped by release. This repository is private.
 
 ### Speech recognition
 
-- Choose the local Whisper model with `VOICE_MODEL`: `base` (default), `small` or `medium`. In our German comparison `medium` made about a third of the word errors of `base`, but needed 9 to 13 seconds for each sentence on two CPU threads. See the [measurements](voice/README.md).
+- Choose the local Whisper model with `VOICE_MODEL`: `base` (default), `small` or `medium`. In our German comparison `medium` made about a third of the word errors of `base`, but needed 9 to 13 seconds for each sentence on two CPU threads. See the [measurements](docs/speech.md#choose-a-whisper-model).
 - Set the CPU and memory limits of the worker with `VOICE_CPUS` and `VOICE_MEMORY`. Previously a fixed limit of two CPUs made more than two threads useless.
 - Show in the console that a recording is being processed as soon as you stop speaking.
 

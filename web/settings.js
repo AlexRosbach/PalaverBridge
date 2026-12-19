@@ -9,8 +9,8 @@ const GROUPS = [
   ['voice', 'openwebui', ['VOICE_URL', 'http://127.0.0.1:8892/v1'], ['VOICE_TOKEN', SECRET], ['VAD_RMS', '430', 20, 12000]],
   ['stt', null, ['STT_BASE_URL', 'https://stt.example.org/v1'], ['STT_API_KEY', SECRET], ['STT_MODEL', 'whisper-1']],
   ['tts', null, ['TTS_BASE_URL', 'https://tts.example.org/v1'], ['TTS_API_KEY', SECRET], ['TTS_MODEL', 'tts-1'], ['TTS_VOICE', 'alloy']],
-  ['llm', 'llm', ['LLM_BASE_URL', 'http://127.0.0.1:11434/v1'], ['LLM_MODEL', 'qwen4-35b-a3b-ud-q6_k_xl'], ['LLM_API_KEY', SECRET]],
-  ['hermes', 'hermes', ['HERMES_BASE_URL', 'http://hermes-01:8642/v1'], ['HERMES_MODEL', 'hermes-agent'], ['HERMES_API_KEY', SECRET]],
+  ['llm', 'llm', ['LLM_BASE_URL', 'http://127.0.0.1:11434/v1'], ['LLM_MODEL', 'qwen4'], ['LLM_API_KEY', SECRET]],
+  ['hermes', 'hermes', ['HERMES_BASE_URL', 'http://hermes-host:8642/v1'], ['HERMES_MODEL', 'hermes-agent'], ['HERMES_API_KEY', SECRET]],
   ['openclaw', 'openclaw', ['OPENCLAW_BASE_URL', 'http://openclaw:18789/v1'], ['OPENCLAW_MODEL', 'openclaw:main'], ['OPENCLAW_API_KEY', SECRET]],
   ['homeassistant', 'homeassistant', ['HA_URL', 'http://homeassistant.local:8123'], ['HA_TOKEN', SECRET], ['HA_LANGUAGE', 'de'], ['HA_AGENT_ID', 'conversation.home_assistant']],
 ]

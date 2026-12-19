@@ -47,8 +47,8 @@ def serve(route, lang):
 
 def shoot(browser, name, path, lang="en", theme="dark", viewport=DESKTOP, prepare=None, signed_in=True):
     context = browser.new_context(viewport=viewport, locale=lang, reduced_motion="reduce")
-    context.add_init_script(f"localStorage.setItem('voxbridge-lang', '{lang}');"
-                            f"localStorage.setItem('voxbridge-theme', '{theme}')")
+    context.add_init_script(f"localStorage.setItem('palaverbridge-lang', '{lang}');"
+                            f"localStorage.setItem('palaverbridge-theme', '{theme}')")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -62,7 +62,7 @@ def shoot(browser, name, path, lang="en", theme="dark", viewport=DESKTOP, prepar
         prepare(page, lang)
     page.wait_for_timeout(300)
     assert not errors, errors[0]
-    page.screenshot(path=OUTPUT / f"voxbridge-{name}.png", animations="disabled")
+    page.screenshot(path=OUTPUT / f"palaverbridge-{name}.png", animations="disabled")
     context.close()
 
 

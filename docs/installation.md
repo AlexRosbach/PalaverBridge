@@ -1,0 +1,80 @@
+# Installation
+
+## 1. Start the services
+
+You need a Linux host with Docker Engine and Compose v2.
+
+```bash
+git clone https://github.com/AlexRosbach/PalaverBridge.git
+cd PalaverBridge
+sh init.sh --voice
+docker compose up -d --build
+docker compose ps
+```
+
+`init.sh` creates the `.env` file with separate random keys and never overwrites an existing one. By default only the host itself can connect.
+
+| Option | Effect |
+| --- | --- |
+| `--voice` | Start the local German speech service. Leave it out if you only talk to Haru or use external speech services. |
+| `--lan` | Listen on the LAN address of the host. With several network cards, pass the private IPv4 address instead, for example `sh init.sh 192.168.1.12 --voice`. |
+| `--wyoming` | Open the unauthenticated Wyoming port for [Home Assistant](clients/home-assistant.md). |
+
+The first start downloads about 211 MB of speech models. Follow the progress with `docker compose logs -f voice`.
+
+## 2. Open the console
+
+Browsers only allow the microphone over HTTPS or on localhost. From another computer, use [a reverse proxy with HTTPS](operations.md#https) or an SSH tunnel:
+
+```bash
+ssh -NT -L 127.0.0.1:8891:127.0.0.1:8891 user@host
+```
+
+If PalaverBridge listens on the LAN address, put that address after the first port instead of `127.0.0.1`.
+
+| Page | Address | Key from `.env` |
+| --- | --- | --- |
+| Settings | <http://127.0.0.1:8891/settings> | `ADMIN_API_KEY` |
+| Calls | <http://127.0.0.1:8891/> | `UI_API_KEY` |
+
+Show the keys on the host, in a private terminal:
+
+```bash
+grep -E '^(ADMIN|UI)_API_KEY=' .env
+```
+
+## 3. Connect a service
+
+Open the settings and fill in at least one target. Changes apply when you save them. End active calls first.
+
+- **Haru:** The default is a speech.cpp server at `ws://127.0.0.1:8890/v1/dialogue`. Clear the address if you do not use it.
+- **Language model:** Enter the base URL of an OpenAI-compatible API including `/v1`, and the exact model ID. `curl -fsS http://127.0.0.1:11434/v1/models` lists the IDs of a server on the same host. A voice call remembers up to eight question and answer pairs.
+- **Hermes, OpenClaw, Home Assistant:** Enter the address and key of the service. It only receives requests while it is selected.
+- **Speech to text, text to speech:** Leave both empty to use the local speech service.
+
+If you change an address, enter its key again or delete it explicitly.
+
+## 4. Check the installation
+
+```bash
+docker compose exec bridge python probe.py
+docker compose exec bridge python probe.py --voice
+docker compose exec bridge python probe.py --haru
+```
+
+The first command checks the gateway. `--voice` speaks a German sentence and transcribes it again, with up to three attempts because every rendering differs slightly. External speech services receive that sentence too. `--haru` makes a short silent call and needs Haru to be free. No test sends a request to an agent or a device.
+
+A passed test does not prove error-free recognition. Try names, numbers and negations with your own microphone, and require a confirmation for critical actions in the target system.
+
+## Troubleshooting
+
+| Problem | Check |
+| --- | --- |
+| Connection refused | The address must be reachable from the gateway. Inside another container, `127.0.0.1` means that container. |
+| 401 or 403 | Use the key for exactly this target. A proxy must preserve the Host and Authorization headers. |
+| No microphone | HTTPS or localhost, browser permission, WebSocket forwarding in the proxy |
+| Haru is busy | End the other call. Check speech.cpp and port 8890. |
+| Text works, speech does not | `docker compose ps` and `docker compose logs --tail=80 voice`. External synthesis must return mono 16-bit WAV. |
+| Sentences end too early | A turn ends after about 640 ms of silence. Check the microphone level and the speech threshold in the settings. |
+| Commands are misunderstood | Choose a [larger Whisper model](speech.md#choose-a-whisper-model) or an external service on a GPU. |
+| Slow under load | Set `VOICE_THREADS=1` if a language model shares the CPU. |

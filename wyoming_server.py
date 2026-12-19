@@ -28,20 +28,20 @@ def _dialogue(cfg):
 def _info(cfg):
     def artifact(name, description, **attributes):
         return dict(name=name, description=description, version=None, installed=True,
-                    attribution={"name": "VoxBridge", "url": ""}, **attributes)
+                    attribution={"name": "PalaverBridge", "url": ""}, **attributes)
 
     def model(name, description):
         return artifact(name, description, languages=["de", "de-DE"])
 
-    asr = artifact("VoxBridge STT", "Deutsche Spracherkennung",
-                   models=[model("voxbridge-de", "Deutsch")],
+    asr = artifact("PalaverBridge STT", "Deutsche Spracherkennung",
+                   models=[model("palaverbridge-de", "Deutsch")],
                    requires_external_vad=True, supports_transcript_streaming=False)
-    tts = artifact("VoxBridge TTS", "Deutsche Sprachausgabe",
-                   voices=[model("voxbridge-de", "Deutsch (VoxBridge)")],
+    tts = artifact("PalaverBridge TTS", "Deutsche Sprachausgabe",
+                   voices=[model("palaverbridge-de", "Deutsch (PalaverBridge)")],
                    supports_synthesize_streaming=False)
     handle = []
     if _dialogue(cfg):
-        handle.append(artifact("VoxBridge Haru", "Haru 4B",
+        handle.append(artifact("PalaverBridge Haru", "Haru 4B",
                                models=[model("haru-4b", "Haru 4B")],
                                supports_home_control=False, supports_handled_streaming=False))
     return {"asr": [asr], "tts": [tts], "handle": handle, "intent": [], "wake": [],

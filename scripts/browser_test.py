@@ -1,4 +1,4 @@
-"""Smoke-test the local VoxBridge instance with Playwright Chromium, without a model call."""
+"""Smoke-test the local PalaverBridge instance with Playwright Chromium, without a model call."""
 import os
 import sys
 
@@ -92,7 +92,7 @@ def main(admin_key, ui_key):
         expect(page.locator("#login")).to_be_visible()
         assert not errors, "Browser error: " + errors[0]
         browser.close()
-    print("VoxBridge browser smoke passed: logins, languages, themes, menu, settings, reload, restore, mobile + desktop")
+    print("PalaverBridge browser smoke passed: logins, languages, themes, menu, settings, reload, restore, mobile + desktop")
 
 
 if __name__ == "__main__":

@@ -1,132 +1,91 @@
 <div align="center">
 
-<img src="web/logo.svg" alt="VoxBridge logo" width="80" height="80" />
+<img src="web/logo.svg" alt="PalaverBridge logo" width="80" height="80" />
 
-# VoxBridge
+# PalaverBridge
 
 > **One gateway for local voice and chat.**
 
 ### Self-hosted speech, realtime calls and agent connections
 
 [![Version](https://img.shields.io/badge/version-0.1.0-6366f1)](CHANGELOG.md)
-[![Python](https://img.shields.io/badge/Python-3.12-0ea5e9)](Dockerfile)
-[![PR validation](https://github.com/AlexRosbach/VoxBridge/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/AlexRosbach/VoxBridge/actions/workflows/pr-validation.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
+[![PR validation](https://github.com/AlexRosbach/PalaverBridge/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/AlexRosbach/PalaverBridge/actions/workflows/pr-validation.yml)
 [![Deployment](https://img.shields.io/badge/Docker-Compose-0ea5e9)](compose.yaml)
-[![Status](https://img.shields.io/badge/repository-private-22c55e)](SECURITY.md)
 
-VoxBridge connects the voice interfaces you already use to local services. Select a chat model, speech recognition engine and voice independently. Run a direct speech.cpp conversation or route a request to an agent with its own permissions.
+PalaverBridge connects the voice interfaces you already use to services on your own network. Choose the chat model, speech recognition and voice independently, or let an agent answer with its own permissions.
 
-[Deutsch · Schnellstart](docs/Start-DE.md) · [Documentation](docs/README.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[Deutscher Schnellstart](docs/schnellstart.md) · [Documentation](docs/README.md) · [API](docs/api.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 </div>
 
 ---
 
-## VoxBridge at a Glance
+## At a Glance
 
 ### Keep your existing clients
 
-| Client | Built-in transport | What you configure |
+| Client | Connection | Guide |
 | --- | --- | --- |
-| [Open WebUI](integrations/openwebui/README.md) | OpenAI-compatible Realtime WebSocket | API URL, scoped key, model and audio settings |
-| [Home Assistant](integrations/homeassistant/README.md) | Wyoming Protocol | Host and port, then select the Assist services |
-| [Hermes Agent](integrations/hermes/README.md) | OpenAI-compatible STT and TTS | Two audio providers and the audio-only key |
-| [OpenClaw Talk](integrations/openclaw/README.md) | OpenAI relay or vLLM-compatible Talk driver | Gateway profile, URL and scoped key |
-| OpenAI-compatible chat clients | Chat Completions, including SSE | Base URL, model alias and matching key |
+| Open WebUI | Realtime voice calls | [Set up](docs/clients/open-webui.md) |
+| Home Assistant | Assist over the Wyoming Protocol | [Set up](docs/clients/home-assistant.md) |
+| Hermes Agent | Speech recognition and synthesis | [Set up](docs/clients/hermes.md) |
+| OpenClaw Talk | Realtime voice calls | [Set up](docs/clients/openclaw.md) |
+| OpenAI-compatible chat clients | Chat Completions, including streaming | [API](docs/api.md) |
 
 ### Choose who answers
 
-- Talk directly to Haru through speech.cpp, with one live session at a time. No agent receives that audio.
-- Let Open WebUI delegate a transcript to its selected chat model. Its existing chat settings continue to apply.
-- Talk to a configured chat model, Hermes, OpenClaw or Home Assistant. For these conversations, speech recognition, text processing and playback happen in turns.
-- Use the responsive web console in German or English, with a dark and a light theme, for microphone calls and text requests. Open **Settings** to manage endpoints and provider credentials. Installing a client extension is unnecessary.
+- **Haru** holds a live conversation through speech.cpp. No agent receives that audio.
+- **Your chat model** answers through any OpenAI-compatible API, or through the model selected in Open WebUI.
+- **Hermes, OpenClaw or Home Assistant** answer with the tools and permissions you granted there.
 
-## Product Screenshots
+### Use it from the browser
 
-The screenshots below use isolated demonstration data and documentation IP ranges. No personal recordings, addresses or credentials are displayed.
+- Make calls and send text requests in German or English, with a dark and a light theme, on desktop and phone.
+- Connect services, models and agents on the settings page. Stored keys are never sent back to the browser.
+
+The built-in speech service understands and speaks **German** and runs on the CPU. You can replace recognition and synthesis with external services independently.
+
+## Screenshots
+
+The screenshots use demonstration data and documentation IP ranges.
 
 | Voice calls and text | Provider settings |
 | --- | --- |
-| ![VoxBridge call console with a Home Assistant conversation](docs/screenshots/voxbridge-calls.png) | ![VoxBridge chat provider configuration](docs/screenshots/voxbridge-settings.png) |
+| ![Call console with a Home Assistant conversation](docs/screenshots/palaverbridge-calls.png) | ![Chat provider configuration](docs/screenshots/palaverbridge-settings.png) |
 
 | Light theme in German | Sign-in |
 | --- | --- |
-| ![VoxBridge call console in the light theme](docs/screenshots/voxbridge-light.png) | ![VoxBridge sign-in](docs/screenshots/voxbridge-login.png) |
+| ![Call console in the light theme](docs/screenshots/palaverbridge-light.png) | ![Sign-in page](docs/screenshots/palaverbridge-login.png) |
 
-<p align="center"><img src="docs/screenshots/voxbridge-mobile.png" alt="VoxBridge on a phone" width="260"></p>
+<p align="center"><img src="docs/screenshots/palaverbridge-mobile.png" alt="PalaverBridge on a phone" width="260"></p>
 
 ## Quick Start
 
-### Requirements
-
-Linux with Docker Engine and Compose v2, a private repository checkout and at least one reachable backend. The bridge performs protocol conversion on the CPU. The optional German speech worker downloads about 211 MB of model data on first start, in addition to the container layers. Larger Whisper models are [optional](voice/README.md). Existing GPU services stay under your control.
-
-### 1. Start VoxBridge
+You need a Linux host (`amd64` or `arm64`) with Docker Engine and Compose v2.
 
 ```bash
-git clone git@github.com:AlexRosbach/VoxBridge.git
-cd VoxBridge
+git clone https://github.com/AlexRosbach/PalaverBridge.git
+cd PalaverBridge
 sh init.sh --voice
-docker compose config --quiet
 docker compose up -d --build
-docker compose ps
 ```
 
-This creates a restricted `.env` and binds HTTP to loopback. Use `sh init.sh --lan --voice` **instead of** the first initialization command for an isolated LAN. Set an explicit private IPv4 address if the host has multiple interfaces. The script refuses to overwrite an existing file. For a direct Haru conversation alone, omit `--voice`.
+Open <http://127.0.0.1:8891/settings> and sign in with `ADMIN_API_KEY` from the new `.env` file. After you connected a service, start talking at <http://127.0.0.1:8891/> with `UI_API_KEY`.
 
-### 2. Connect a provider
+The [installation guide](docs/installation.md) covers access from other devices, the first call and troubleshooting.
 
-Open [the settings page](http://127.0.0.1:8891/settings) on the host or through a tunnel. Retrieve `ADMIN_API_KEY` from the local `.env`. Choose **Language model** (German: **Sprachmodell**) and enter an OpenAI-compatible base URL ending in `/v1` and its exact model ID. If using the speech.cpp default, keep `ws://127.0.0.1:8890/v1/dialogue`. Clear this value to disable Haru.
+> [!IMPORTANT]
+> PalaverBridge is made for private networks. Do not expose it to the internet. Agents can trigger real actions, so review their permissions first.
 
-Open [the call console](http://127.0.0.1:8891/) with `UI_API_KEY`. Microphone access requires HTTPS or localhost. See [deployment and updates](docs/Operations.md) for private LAN access, reverse proxying, storage and migration.
+## Project Status
 
-### 3. Check the deployment
+Version 0.1.0 is a beta. Automated tests cover the protocols, the browser console and the speech service, but not physical microphones, GPUs or smart home devices. See [what is verified](docs/compatibility.md).
 
-```bash
-docker compose exec bridge python probe.py
-docker compose exec bridge python probe.py --voice
-```
+Bug reports and ideas are welcome as [issues](https://github.com/AlexRosbach/PalaverBridge/issues). To work on the code, start with the [development guide](docs/development.md).
 
-Run the second command once the voice worker is healthy. For a short test call using silent input, run `docker compose exec bridge python probe.py --haru` when Haru is free.
+## License
 
----
+PalaverBridge is available under the [MIT License](LICENSE). Components installed at build time have their own licenses, among them Piper under GPL-3.0. See the [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Deployment Notes
-
-- The HTTP gateway uses TCP 8891. The built-in voice worker uses loopback TCP 8892. Wyoming is off by default. Enable it on a protected interface and allow only Home Assistant.
-- Setup is local by default. External providers receive the audio or text routed to them. Credentials in the settings volume are protected by file permissions and stored in plaintext.
-- Use dedicated client keys. An agent request can trigger actions. Review tool grants in the receiving service before allowing other users to invoke it.
-- Realtime here means WebSocket audio at 24 kHz. WebRTC, the Responses API and arbitrary OpenAI event types are outside the supported subset. See [the compatibility table](docs/API.md).
-
-## Learn More
-
-- [German quick start](docs/Start-DE.md) and [client guides](docs/README.md)
-- [Compatibility and related projects](docs/Compatibility.md) with a checklist for your first end-to-end call
-- [Security policy](SECURITY.md) and [third-party components](THIRD_PARTY_NOTICES.md)
-
-## Docker Images
-
-Compose builds `local/voxbridge` and `local/voxbridge-voice-de` from this repository. Images are tagged to match [VERSION](VERSION). CI builds, tests and scans both images natively on Linux amd64 and arm64. Images are not published yet, so no registry login is required.
-
-## Development
-
-```bash
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python scripts/check_project.py
-ruff check .
-node --test tests/web.test.mjs
-python -m unittest discover -s tests -v
-python -m unittest voice.test_voice -v
-```
-
-Install FFmpeg for the compressed audio tests. The worker image contains PyAV and the model libraries. See [testing and CI](docs/Development.md) for the browser and live service checks.
-
-## Project status
-
-Private initial release candidate. No redistribution license has been granted. Review [third-party components](THIRD_PARTY_NOTICES.md) before distributing builds.
-
-## OpenAI-Assisted Development
-
-Codex assisted with the protocol mappings, implementation, automated tests, interface and documentation. No OpenAI account or cloud inference is required to run the local configuration.
+AI coding tools, including OpenAI Codex and Claude, assisted with the development. Running PalaverBridge requires no cloud account.

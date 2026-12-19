@@ -10,7 +10,7 @@
         "haru": {
           "protocol": "vllm-omni-duplex",
           "model": "haru-4b",
-          "baseUrl": "ws://LLM-02:8891/v1/realtime",
+          "baseUrl": "ws://palaverbridge-host:8891/v1/realtime",
           "apiKey": "${HARU_BRIDGE_API_KEY}",
           "turnDetection": "none",
           "audio": {

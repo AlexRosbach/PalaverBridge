@@ -1,4 +1,4 @@
-"""VoxBridge runtime settings. No filesystem paths or frontend keys are editable."""
+"""PalaverBridge runtime settings. No filesystem paths or frontend keys are editable."""
 import json
 import os
 import tempfile

@@ -1,4 +1,4 @@
-"""VoxBridge. Only same-origin browser clients are allowed."""
+"""PalaverBridge. Only same-origin browser clients are allowed."""
 import asyncio
 import contextlib
 import logging
@@ -146,7 +146,7 @@ async def models(req):
     if "audio" in allowed:
         items = ["whisper-1", "piper"]
     return web.json_response({"object": "list", "data": [
-        {"id": m, "object": "model", "created": 0, "owned_by": "voxbridge"} for m in items]})
+        {"id": m, "object": "model", "created": 0, "owned_by": "palaverbridge"} for m in items]})
 
 
 async def status(req):
@@ -284,6 +284,6 @@ def make_app(cfg):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     config = settings.load()
-    log.info("VoxBridge %s auf %s:%d", VERSION, config.bind, config.port)
+    log.info("PalaverBridge %s auf %s:%d", VERSION, config.bind, config.port)
     web.run_app(make_app(config), host=config.bind, port=config.port, access_log=None, shutdown_timeout=4)
 

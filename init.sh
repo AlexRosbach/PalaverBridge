@@ -5,7 +5,7 @@ export PATH
 cd "$(dirname "$0")"
 umask 077
 if [ -e .env ] || [ -L .env ]; then
-  echo "Vorhandene .env bleibt erhalten. Änderungen bitte dort vornehmen." >&2
+  echo "Keeping the existing .env file. Edit it to change settings." >&2
   exit 1
 fi
 ip=127.0.0.1
@@ -17,13 +17,13 @@ for arg in "$@"; do
     --wyoming) wyoming=yes ;;
     --lan)
       if ! command -v ip >/dev/null 2>&1; then
-        echo 'Bitte ./init.sh mit der LAN-IPv4 statt --lan starten.' >&2
+        echo 'Cannot detect the LAN address. Pass the private IPv4 address instead of --lan.' >&2
         exit 1
       fi
       ip=$(ip -4 route get 192.0.2.1 | awk '{for (i=1;i<=NF;i++) if ($i=="src") {print $(i+1);exit}}')
       ;;
     [0-9]*) ip="$arg" ;;
-    *) echo "Aufruf: ./init.sh [--lan | interne-IPv4] [--voice] [--wyoming]" >&2; exit 1 ;;
+    *) echo "Usage: ./init.sh [--lan | private-IPv4] [--voice] [--wyoming]" >&2; exit 1 ;;
   esac
 done
 if ! printf '%s\n' "$ip" | awk -F. 'NF==4 {
@@ -31,7 +31,7 @@ if ! printf '%s\n' "$ip" | awk -F. 'NF==4 {
   if ($1==10 || ($1==192 && $2==168) || ($1==172 && $2>=16 && $2<=31) ||
       ($1==100 && $2>=64 && $2<=127) || $1==127) good=1
 } END {exit !(good && NR==1)}'; then
-  echo 'Keine interne IPv4 erkannt. Beispiel: ./init.sh 192.168.1.12 --voice' >&2
+  echo 'No private IPv4 address found. Example: ./init.sh 192.168.1.12 --voice' >&2
   exit 1
 fi
 if [ -n "$wyoming" ]; then wyoming="$ip"; fi
@@ -51,9 +51,9 @@ while IFS= read -r line; do
   printf '%s\n' "$line"
 done < .env.example > "$tmp"
 ln "$tmp" .env
-echo "Erstellt: .env (600). VoxBridge API: http://$ip:8891/v1"
-echo "VoxBridge Einstellungen: http://$ip:8891/settings"
-if [ -n "$wyoming" ]; then echo "Wyoming ohne Authentifizierung: $ip:10300. Zugriff auf Home Assistant begrenzen."; fi
-echo "Vor dem Start die IP prüfen. Zugangsschlüssel stehen nur in .env."
-echo "Start: docker compose up -d --build"
+echo "Created .env (mode 600). API: http://$ip:8891/v1"
+echo "Settings: http://$ip:8891/settings"
+if [ -n "$wyoming" ]; then echo "Wyoming without authentication: $ip:10300. Allow only Home Assistant to connect."; fi
+echo "Check the address before you start. The access keys are only in .env."
+echo "Start with: docker compose up -d --build"
 

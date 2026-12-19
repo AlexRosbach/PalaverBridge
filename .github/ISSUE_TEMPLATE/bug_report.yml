@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem or regression in VoxBridge.
+description: Report a reproducible problem or regression in PalaverBridge.
 title: "[Bug]: "
 labels:
   - bug
@@ -50,7 +50,7 @@ body:
     attributes:
       label: Environment
       placeholder: |
-        - VoxBridge version and commit: 0.1.0, 592aa05
+        - PalaverBridge version and commit: 0.1.0, 592aa05
         - Host OS and architecture: Debian 13, amd64
         - Client: Open WebUI 0.12, Firefox 145
         - Reverse proxy: Nginx Proxy Manager

@@ -9,7 +9,7 @@
       "providers": {
         "openai": {
           "model": "openclaw",
-          "baseUrl": "ws://LLM-02:8891/v1/realtime",
+          "baseUrl": "ws://palaverbridge-host:8891/v1/realtime",
           "apiKey": "${OPENCLAW_TARGET_KEY}"
         }
       }

@@ -10,7 +10,7 @@
         "haru": {
           "protocol": "vllm-omni-duplex",
           "model": "openclaw",
-          "baseUrl": "ws://LLM-02:8891/v1/realtime?model=openclaw",
+          "baseUrl": "ws://palaverbridge-host:8891/v1/realtime?model=openclaw",
           "apiKey": "${OPENCLAW_TARGET_KEY}",
           "turnDetection": "none",
           "audio": {

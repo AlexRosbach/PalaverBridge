@@ -22,12 +22,12 @@ RUN python -m unittest discover -s tests -v && touch /tmp/tests-passed
 
 FROM runtime
 # Depends on the test stage, so an image cannot be built while the tests fail.
-COPY --from=test /tmp/tests-passed /usr/share/voxbridge/tests-passed
-ARG VOXBRIDGE_COMMIT=unknown
-LABEL org.opencontainers.image.title="VoxBridge" \
+COPY --from=test /tmp/tests-passed /usr/share/palaverbridge/tests-passed
+ARG PALAVERBRIDGE_COMMIT=unknown
+LABEL org.opencontainers.image.title="PalaverBridge" \
       org.opencontainers.image.description="Self-hosted gateway for local voice and chat" \
-      org.opencontainers.image.source="https://github.com/AlexRosbach/VoxBridge" \
-      org.opencontainers.image.revision=$VOXBRIDGE_COMMIT
+      org.opencontainers.image.source="https://github.com/AlexRosbach/PalaverBridge" \
+      org.opencontainers.image.revision=$PALAVERBRIDGE_COMMIT
 USER 10001:10001
 HEALTHCHECK --interval=20s --timeout=5s --start-period=8s --retries=3 CMD ["python","probe.py","--health"]
 CMD ["python","app.py"]

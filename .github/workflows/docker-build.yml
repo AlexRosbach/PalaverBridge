@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# Builds, tests and scans only. No registry login and no publication, see docs/Development.md.
+# Builds, tests and scans only. No registry login and no publication, see docs/development.md.
 jobs:
   images:
     name: Images / ${{ matrix.arch }}
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
     env:
       ARCH: ${{ matrix.arch }}
-      VOXBRIDGE_COMMIT: ${{ github.sha }}
+      PALAVERBRIDGE_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,10 +38,10 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          for name in voxbridge voxbridge-voice-de; do
+          for name in palaverbridge palaverbridge-voice-de; do
             image="local/$name:$VERSION"
             test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
-            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$VOXBRIDGE_COMMIT"
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$PALAVERBRIDGE_COMMIT"
             docker run --rm --network none --entrypoint python "$image" -c \
               'import importlib.util as u; assert not u.find_spec("pip") and not u.find_spec("ensurepip")'
           done
@@ -70,7 +70,7 @@ jobs:
       - name: Scan the gateway for fixable HIGH and CRITICAL vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: local/voxbridge:${{ steps.version.outputs.version }}
+          image-ref: local/palaverbridge:${{ steps.version.outputs.version }}
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -78,7 +78,7 @@ jobs:
       - name: Scan the CPU voice worker
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: local/voxbridge-voice-de:${{ steps.version.outputs.version }}
+          image-ref: local/palaverbridge-voice-de:${{ steps.version.outputs.version }}
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -88,7 +88,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p "$RUNNER_TEMP/sbom"
-          for name in voxbridge voxbridge-voice-de; do
+          for name in palaverbridge palaverbridge-voice-de; do
             trivy image --quiet --format cyclonedx --output "$RUNNER_TEMP/sbom/$name-$ARCH.json" "local/$name:$VERSION"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

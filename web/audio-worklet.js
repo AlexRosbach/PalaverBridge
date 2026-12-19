@@ -2,7 +2,7 @@
 const RATE = 24000
 const PACKET = 960 // samples, 40 ms
 
-class VoxDuplex extends AudioWorkletProcessor {
+class PalaverDuplex extends AudioWorkletProcessor {
   constructor() {
     super()
     this.capture = false
@@ -86,4 +86,4 @@ class VoxDuplex extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('vox-duplex', VoxDuplex)
+registerProcessor('palaver-duplex', PalaverDuplex)

@@ -361,7 +361,7 @@ async function start() {
     stream.getAudioTracks()[0].onended = () => fail('e_mic_ended')
     await call.ctx.audioWorklet.addModule('/static/audio-worklet.js')
     if (run !== call) return
-    call.node = new AudioWorkletNode(call.ctx, 'vox-duplex', {outputChannelCount: [1]})
+    call.node = new AudioWorkletNode(call.ctx, 'palaver-duplex', {outputChannelCount: [1]})
     call.node.onprocessorerror = () => fail('e_audio_stopped')
     call.node.port.onmessage = ({data}) => handleAudio(call, data, fail)
     call.source = call.ctx.createMediaStreamSource(stream)

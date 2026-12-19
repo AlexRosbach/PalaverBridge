@@ -1,11 +1,11 @@
-# Im Home-Assistant-Dashboard eine manuelle Karte anlegen.
-# HTTPS-URL des eigenen internen Reverse-Proxys einsetzen. Kein Schlüssel in der URL.
+# Add this as a manual card to a Home Assistant dashboard.
+# Insert the HTTPS address of your internal proxy. Never put a key in the address.
 type: button
 name: Sprachgespräch öffnen
 icon: mdi:microphone
 show_state: false
 tap_action:
   action: url
-  url_path: https://stimme.example.invalid/
+  url_path: https://voice.example.org/
 hold_action:
   action: none

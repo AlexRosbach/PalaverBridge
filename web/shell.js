@@ -2,7 +2,7 @@
 import {label, language, setLanguage, t, translatePage} from './i18n.js'
 
 export const $ = id => document.getElementById(id)
-const REPOSITORY = 'https://github.com/AlexRosbach/VoxBridge'
+const REPOSITORY = 'https://github.com/AlexRosbach/PalaverBridge'
 const root = document.documentElement
 
 export const ICONS = {
@@ -37,7 +37,7 @@ export function mountShell(page) {
   $('sidebar').innerHTML = `
     <div class="sidebar-brand">
       <img src="/logo.svg" alt="">
-      <span><strong>VoxBridge</strong><small data-i18n="tagline"></small></span>
+      <span><strong>PalaverBridge</strong><small data-i18n="tagline"></small></span>
       <button type="button" class="icon-button sidebar-close" id="menuClose" data-i18n-label="menu_close">${icon('close')}</button>
     </div>
     <div class="service-summary">
@@ -50,7 +50,7 @@ export function mountShell(page) {
       <p data-i18n="nav_admin"></p>${link('/settings', 'nav_settings', 'gear', page)}
     </nav>
     <div class="sidebar-foot">
-      <div>VoxBridge <span id="version"></span></div>
+      <div>PalaverBridge <span id="version"></span></div>
       <a href="${REPOSITORY}" target="_blank" rel="noopener noreferrer">GitHub</a> /
       <a href="${REPOSITORY}/issues" target="_blank" rel="noopener noreferrer" data-i18n="report_bug"></a>
     </div>`
@@ -78,7 +78,7 @@ export function mountShell(page) {
   for (const button of document.querySelectorAll('[data-role=theme]')) {
     button.onclick = () => {
       const light = root.classList.toggle('light')
-      try { localStorage.setItem('voxbridge-theme', light ? 'light' : 'dark') } catch { /* optional */ }
+      try { localStorage.setItem('palaverbridge-theme', light ? 'light' : 'dark') } catch { /* optional */ }
       drawTools()
       document.dispatchEvent(new Event('themechange'))
     }

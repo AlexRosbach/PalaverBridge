@@ -1,4 +1,4 @@
-"""VoxBridge: optional isolated stdio tool for one Haru question."""
+"""PalaverBridge: optional isolated stdio tool for one Haru question."""
 import asyncio
 import json
 from pathlib import Path
@@ -14,7 +14,7 @@ from pydantic import Field
 # Set by the operator at installation, never an argument to the tool.
 ENDPOINT = "http://127.0.0.1:8891/api/ask"
 KEY = Path(__file__).resolve().with_name("haru.key")
-MCP = FastMCP("VoxBridge", log_level="ERROR")
+MCP = FastMCP("PalaverBridge", log_level="ERROR")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -47,7 +47,7 @@ def request_haru(question):
         reason = {401: "Schlüssel prüfen", 403: "Haru-Berechtigung fehlt",
                   409: "Gespräch läuft bereits", 429: "Haru ist belegt",
                   503: "Haru und das Voice-Profil prüfen", 504: "Zeit abgelaufen"}
-        raise ToolError(f"Haru HTTP {exc.code} – {reason.get(exc.code, 'VoxBridge prüfen')}.") from None
+        raise ToolError(f"Haru HTTP {exc.code} – {reason.get(exc.code, 'PalaverBridge prüfen')}.") from None
     except (URLError, OSError, ValueError, RecursionError):
         raise ToolError("Haru ist nicht erreichbar oder lieferte keine gültige Antwort.") from None
 

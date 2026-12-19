@@ -73,7 +73,7 @@ class WyomingTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(wav.readframes(wav.getnframes()), AUDIO)
 
     async def test_synthesize(self):
-        reader = await self.connect(frame("synthesize", {"text": "Käse", "voice": {"name": "voxbridge-de"}}))
+        reader = await self.connect(frame("synthesize", {"text": "Käse", "voice": {"name": "palaverbridge-de"}}))
         fmt = dict(FORMAT, rate=24000)
         self.assertEqual(await receive(reader), ("audio-start", fmt, b""))
         output = bytearray()

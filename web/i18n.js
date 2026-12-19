@@ -2,7 +2,7 @@
 export const MESSAGES = {
   de: {
     tagline: 'Ein Gateway für lokale Sprache und Chat',
-    calls_title: 'Gespräche · VoxBridge', settings_title: 'Einstellungen · VoxBridge',
+    calls_title: 'Gespräche · PalaverBridge', settings_title: 'Einstellungen · PalaverBridge',
     nav_main: 'Hauptnavigation', nav_voice: 'Sprache', nav_admin: 'Administration',
     nav_calls: 'Gespräche', nav_settings: 'Einstellungen',
     services: 'Dienste', services_active: 'Dienste aktiv', active_count: '{n} aktiv', inactive_count: '{n} inaktiv',
@@ -36,14 +36,14 @@ export const MESSAGES = {
     e_key_rejected: 'Zugangsschlüssel abgelehnt. Bitte prüfe den UI_API_KEY.',
     e_request: 'Anfrage fehlgeschlagen (HTTP {status}).',
     e_timeout: 'Zeitüberschreitung. Prüfe den Status, bevor du den Auftrag erneut sendest.',
-    e_unreachable: 'VoxBridge ist nicht erreichbar.', e_bad_status: 'Der Server liefert keinen gültigen Status.',
-    e_no_text: 'Der Dienst hat keine Textantwort geliefert.', e_call_ended: 'VoxBridge hat das Gespräch beendet.',
+    e_unreachable: 'PalaverBridge ist nicht erreichbar.', e_bad_status: 'Der Server liefert keinen gültigen Status.',
+    e_no_text: 'Der Dienst hat keine Textantwort geliefert.', e_call_ended: 'PalaverBridge hat das Gespräch beendet.',
     e_transcription: 'Die Aufnahme konnte nicht transkribiert werden.',
     e_answer: 'Die Antwort konnte nicht abgeschlossen werden.',
     e_mic_ended: 'Der Mikrofonzugriff wurde beendet.', e_audio_stopped: 'Die Audioverarbeitung wurde unterbrochen.',
-    e_no_reply: 'VoxBridge antwortet nicht.', e_closed: 'Verbindung beendet. Du kannst ein neues Gespräch starten.',
+    e_no_reply: 'PalaverBridge antwortet nicht.', e_closed: 'Verbindung beendet. Du kannst ein neues Gespräch starten.',
     e_socket: 'WebSocket-Verbindung fehlgeschlagen. Prüfe den Reverse Proxy.',
-    e_bad_audio: 'Ungültige Audioantwort von VoxBridge.', e_buffer: 'Der Audiopuffer ist voll.',
+    e_bad_audio: 'Ungültige Audioantwort von PalaverBridge.', e_buffer: 'Der Audiopuffer ist voll.',
     e_slow: 'Die Verbindung ist zu langsam für Live-Audio.',
     e_mic_denied: 'Bitte erlaube den Mikrofonzugriff im Browser.', e_mic_missing: 'Kein Mikrofon gefunden.',
     e_audio_start: 'Die Audioverbindung konnte nicht gestartet werden.',
@@ -103,7 +103,7 @@ export const MESSAGES = {
   },
   en: {
     tagline: 'One gateway for local voice and chat',
-    calls_title: 'Calls · VoxBridge', settings_title: 'Settings · VoxBridge',
+    calls_title: 'Calls · PalaverBridge', settings_title: 'Settings · PalaverBridge',
     nav_main: 'Main navigation', nav_voice: 'Voice', nav_admin: 'Administration',
     nav_calls: 'Calls', nav_settings: 'Settings',
     services: 'Services', services_active: 'services active', active_count: '{n} active', inactive_count: '{n} inactive',
@@ -137,14 +137,14 @@ export const MESSAGES = {
     e_key_rejected: 'Access key rejected. Check the UI_API_KEY.',
     e_request: 'Request failed (HTTP {status}).',
     e_timeout: 'Request timed out. Check the status before sending it again.',
-    e_unreachable: 'VoxBridge is unreachable.', e_bad_status: 'The server returned no valid status.',
-    e_no_text: 'The service returned no text.', e_call_ended: 'VoxBridge ended the call.',
+    e_unreachable: 'PalaverBridge is unreachable.', e_bad_status: 'The server returned no valid status.',
+    e_no_text: 'The service returned no text.', e_call_ended: 'PalaverBridge ended the call.',
     e_transcription: 'The recording could not be transcribed.',
     e_answer: 'The answer could not be completed.',
     e_mic_ended: 'Microphone access ended.', e_audio_stopped: 'Audio processing was interrupted.',
-    e_no_reply: 'VoxBridge does not respond.', e_closed: 'Connection closed. You can start a new call.',
+    e_no_reply: 'PalaverBridge does not respond.', e_closed: 'Connection closed. You can start a new call.',
     e_socket: 'WebSocket connection failed. Check the reverse proxy.',
-    e_bad_audio: 'Invalid audio response from VoxBridge.', e_buffer: 'The audio buffer is full.',
+    e_bad_audio: 'Invalid audio response from PalaverBridge.', e_buffer: 'The audio buffer is full.',
     e_slow: 'The connection is too slow for live audio.',
     e_mic_denied: 'Allow microphone access in the browser.', e_mic_missing: 'No microphone found.',
     e_audio_start: 'The audio connection could not be started.',
@@ -232,7 +232,7 @@ export function label(node, key) {
 export function setLanguage(value) {
   current = value === 'en' ? 'en' : 'de'
   document.documentElement.lang = current
-  try { localStorage.setItem('voxbridge-lang', current) } catch { /* optional */ }
+  try { localStorage.setItem('palaverbridge-lang', current) } catch { /* optional */ }
   translatePage()
   for (const listener of listeners) listener()
 }

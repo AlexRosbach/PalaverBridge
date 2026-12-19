@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-During private development, use the latest reviewed commit on `main`. Check the [validation workflow](https://github.com/AlexRosbach/VoxBridge/actions/workflows/pr-validation.yml) and [changelog](CHANGELOG.md) before deployment.
+Use the latest commit on `main`. There are no maintained older versions yet.
 
 ## Reporting a vulnerability
 
-Contact the repository owner privately. Include the commit ID, affected deployment mode and a minimal reproduction with dummy data. Exclude credentials, environment files, private addresses, recordings and real transcripts.
+Please do not open a public issue. Use [private vulnerability reporting](https://github.com/AlexRosbach/PalaverBridge/security/advisories/new) on GitHub. Include the commit ID, how you deployed PalaverBridge and a minimal reproduction with dummy data. Leave out keys, private addresses, recordings and real transcripts.
 
 ## Trust boundaries
 

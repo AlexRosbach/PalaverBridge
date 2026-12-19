@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Documentation
-    url: https://github.com/AlexRosbach/VoxBridge/blob/main/docs/README.md
+    url: https://github.com/AlexRosbach/PalaverBridge/blob/main/docs/README.md
     about: Setup, client guides, API reference and troubleshooting.
-  - name: Security policy
-    url: https://github.com/AlexRosbach/VoxBridge/blob/main/SECURITY.md
+  - name: Security vulnerability
+    url: https://github.com/AlexRosbach/PalaverBridge/security/advisories/new
     about: Report vulnerabilities privately instead of opening an issue.

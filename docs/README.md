@@ -1,21 +1,24 @@
-# VoxBridge documentation
+# PalaverBridge documentation
 
-## Start here
+**Deutsch:** [Schnellstart](schnellstart.md)
 
-- [Installation auf Deutsch](Start-DE.md) covers setup, credentials and the first call.
-- [Operations](Operations.md) covers deployment, HTTPS, persistence and updates.
-- [API reference](API.md) maps client keys, route names and capabilities.
-- [Compatibility](Compatibility.md) lists the tested interfaces, upstream projects and manual checks.
-- [Development](Development.md) describes the verification pipeline and test boundaries.
+## Set up
 
-## Client guides · Deutsch
+- [Installation](installation.md): install, sign in, connect a service, first call, troubleshooting
+- [Operations](operations.md): network, HTTPS, configuration, updates, backup, moving from VoxBridge
+- [Speech service](speech.md): German recognition and synthesis on the CPU, choosing a Whisper model
 
-| Guide | First test |
-| --- | --- |
-| [Open WebUI](../integrations/openwebui/README.md) | Start a direct call, then test the selected chat model |
-| [Home Assistant](../integrations/homeassistant/README.md) | Connect the built-in Wyoming integration and select STT and TTS |
-| [Hermes](../integrations/hermes/README.md) | Check chained voice mode using the audio-only key |
-| [OpenClaw](../integrations/openclaw/README.md) | Check a gateway-relayed call |
-| [CPU voice service](../voice/README.md) | Run a local synthesized speech round trip |
+## Connect a client
+
+- [Open WebUI](clients/open-webui.md)
+- [Home Assistant](clients/home-assistant.md)
+- [Hermes Agent](clients/hermes.md)
+- [OpenClaw Talk](clients/openclaw.md)
+
+## Reference
+
+- [API](api.md): keys, routes, realtime events, errors
+- [Compatibility](compatibility.md): what is verified, related projects
+- [Development](development.md): tests, CI, releases
 
 Return to the [project overview](../README.md).

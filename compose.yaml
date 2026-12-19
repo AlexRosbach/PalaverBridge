@@ -1,11 +1,11 @@
-name: voxbridge
+name: palaverbridge
 services:
   bridge:
     build:
       context: .
       args:
-        VOXBRIDGE_COMMIT: ${VOXBRIDGE_COMMIT:-unknown}
-    image: local/voxbridge:0.1.0
+        PALAVERBRIDGE_COMMIT: ${PALAVERBRIDGE_COMMIT:-unknown}
+    image: local/palaverbridge:0.1.0
     network_mode: host
     init: true
     restart: unless-stopped
@@ -21,7 +21,7 @@ services:
       - bridge_state:/data
     environment:
       SETTINGS_PATH: /data/settings.json
-      ADMIN_API_KEY: ${ADMIN_API_KEY:?Bitte init.sh ausführen}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Run init.sh first}
       LLM_TARGET_KEY: ${LLM_TARGET_KEY:-}
       HARU_TARGET_KEY: ${HARU_TARGET_KEY:-}
       WYOMING_BIND_IP: ${WYOMING_BIND_IP:-}
@@ -40,7 +40,7 @@ services:
       TTS_VOICE: ${TTS_VOICE:-alloy}
       BIND_IP: ${BIND_IP:-127.0.0.1}
       PORT: ${PORT:-8891}
-      BRIDGE_API_KEY: ${BRIDGE_API_KEY:?Bitte ./init.sh ausführen}
+      BRIDGE_API_KEY: ${BRIDGE_API_KEY:?Run init.sh first}
       UI_API_KEY: ${UI_API_KEY:-}
       AUDIO_API_KEY: ${AUDIO_API_KEY:-}
       HERMES_TARGET_KEY: ${HERMES_TARGET_KEY:-}
@@ -67,8 +67,8 @@ services:
     build:
       context: ./voice
       args:
-        VOXBRIDGE_COMMIT: ${VOXBRIDGE_COMMIT:-unknown}
-    image: local/voxbridge-voice-de:0.1.0
+        PALAVERBRIDGE_COMMIT: ${PALAVERBRIDGE_COMMIT:-unknown}
+    image: local/palaverbridge-voice-de:0.1.0
     network_mode: host
     init: true
     restart: unless-stopped

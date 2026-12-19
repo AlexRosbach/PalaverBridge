@@ -1,6 +1,6 @@
-# Option für Home Assistant Voice PE. Die Assist-Pipeline liefert den erkannten Satz.
-# Die beiden !secret-Werte stehen in secrets.yaml. Der Platzhalter für die
-# Satelliten-Entität muss zum gewählten Sprachgerät passen.
+# Independent package for a voice satellite. Assist provides the recognized sentence.
+# Both !secret values are in secrets.yaml. Replace assist_satellite.bitte_ersetzen
+# with the entity of your satellite.
 rest_command:
   haru_frage_hermes:
     url: !secret haru_ask_url
