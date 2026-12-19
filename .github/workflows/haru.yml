@@ -1,0 +1,53 @@
+name: Haru guide check (temporary)
+on:
+  push:
+    branches: [haru-lan-check]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Extract the commands from the guide
+        run: |
+          python3 - <<'PY'
+          import re, os
+          t = open("docs/haru.md").read()
+          blocks = re.findall(r"^```bash\n(.*?)^```", t, re.M | re.S)
+          for i, b in enumerate(blocks, 1):
+              b = b.replace("journalctl -u haru -f\n", "").replace("vulkaninfo --summary\n", "vulkaninfo --summary || true\n")
+              open(f"{os.environ['RUNNER_TEMP']}/{i}.sh", "w").write("set -eux\n" + b)
+          PY
+      - run: bash "$RUNNER_TEMP/1.sh" 2>&1 | tail -30
+      - run: bash "$RUNNER_TEMP/2.sh"
+      - run: |
+          bash "$RUNNER_TEMP/3.sh"
+          cat /etc/systemd/system/haru.service
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:8890/v1/models && break; sleep 5; done
+          systemctl status haru --no-pager
+      - run: |
+          sh init.sh
+          docker compose up -d --build --wait --wait-timeout 300
+          docker compose exec -T bridge python probe.py
+          docker compose exec -T bridge python probe.py --haru
+      - name: LAN connection as in the guide
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          N=$(grep -l -- "--host 0.0.0.0" "$RUNNER_TEMP"/*.sh); echo "$N"; cat $N
+          IP=$(hostname -I | cut -d" " -f1); echo "LAN address $IP"
+          echo "before: $(curl -s -m 5 -o /dev/null -w '%{http_code}' http://$IP:8890/v1/models || true)"
+          bash $N
+          for i in $(seq 60); do curl -fsS http://$IP:8890/v1/models && break; sleep 3; done
+          KEY=$(grep ^ADMIN_API_KEY= .env | cut -d= -f2-)
+          [ -n "$KEY" ] || { KEY=$(openssl rand -hex 24); echo "ADMIN_API_KEY=$KEY" >> .env; docker compose up -d --wait; }
+          curl -fsS -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d "{\"values\":{\"HARU_WS_URL\":\"ws://$IP:8890/v1/dialogue\"}}" http://127.0.0.1:8891/admin/settings | grep -o '"HARU_WS_URL": *"[^"]*"' | head -1
+          sudo ss -ltnp | grep 8890
+          docker compose exec -T bridge python probe.py --haru
+          sudo ufw --force enable; sudo ufw allow from 192.0.2.10 to any port 8890 proto tcp; sudo ufw status
+      - if: always()
+        run: journalctl -u haru --no-pager | tail -60; free -g; docker compose logs bridge | tail -20
