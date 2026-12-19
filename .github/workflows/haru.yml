@@ -44,10 +44,13 @@ jobs:
           for i in $(seq 60); do curl -fsS http://$IP:8890/v1/models && break; sleep 3; done
           KEY=$(grep ^ADMIN_API_KEY= .env | cut -d= -f2-)
           [ -n "$KEY" ] || { KEY=$(openssl rand -hex 24); echo "ADMIN_API_KEY=$KEY" >> .env; docker compose up -d --wait; }
-          curl -fsS -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-            -d "{\"values\":{\"HARU_WS_URL\":\"ws://$IP:8890/v1/dialogue\"}}" http://127.0.0.1:8891/admin/settings | grep -o '"HARU_WS_URL": *"[^"]*"' | head -1
+          curl -sS -w '\nPUT %{http_code}\n' -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d "{\"values\":{\"HARU_WS_URL\":\"ws://$IP:8890/v1/dialogue\"}}" http://127.0.0.1:8891/admin/settings > /tmp/put.json
+          tail -1 /tmp/put.json; grep -q "ws://$IP:8890/v1/dialogue" /tmp/put.json && echo "SAVED LAN URL"
+          sudo tcpdump -i any -nn -l "tcp port 8890 and dst host $IP" > /tmp/dump.txt 2>/dev/null & sleep 2
           sudo ss -ltnp | grep 8890
           docker compose exec -T bridge python probe.py --haru
+          sleep 1; echo "PACKETS to LAN address: $(wc -l < /tmp/dump.txt)"; head -2 /tmp/dump.txt; test -s /tmp/dump.txt
           sudo ufw --force enable; sudo ufw allow from 192.0.2.10 to any port 8890 proto tcp; sudo ufw status
       - if: always()
         run: journalctl -u haru --no-pager | tail -60; free -g; docker compose logs bridge | tail -20
