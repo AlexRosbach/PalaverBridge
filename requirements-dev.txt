@@ -1,4 +1,4 @@
 # Tools for local checks and CI. The images install none of them.
 -r requirements.txt
-playwright==1.63.0
-ruff==0.16.9
+playwright==1.66.0
+ruff==0.17.7
